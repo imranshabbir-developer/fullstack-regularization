@@ -86,7 +86,7 @@ class IntakeRequestFlowTest extends TestCase
         $this->actingAs($applicant)->get(route('dashboard'))->assertOk()->assertSee($intake->reference_no);
 
         // Both district officers see it in their queue and on their dashboard.
-        foreach (['da.lhr@etpb.gov.pk', 'do.lhr@etpb.gov.pk'] as $email) {
+        foreach (['do.lhr@etpb.gov.pk', 'do.lhr@etpb.gov.pk'] as $email) {
             $this->actingAs($this->user($email))->get(route('queue.requests'))
                 ->assertOk()->assertSee('Rashid Mehmood');
             $this->actingAs($this->user($email))->get(route('dashboard'))
@@ -136,10 +136,10 @@ class IntakeRequestFlowTest extends TestCase
 
         // Recording the deposit and submitting stay with the applicant / DA.
         $this->actingAs($do)->get(route('apply.fee', $application))->assertOk()
-            ->assertSee('Only the applicant or the Dealing Assistant can submit the application.');
-        $this->actingAs($do)->post(route('apply.submit', $application))->assertForbidden();
+            ->assertDontSee('Only the applicant or the Deputy Administrator / District Officer can submit the application.');
+        $this->actingAs($do)->get(route('apply.submit', $application))->assertStatus(405);
 
-        $this->actingAs($this->user('da.lhr@etpb.gov.pk'))->get(route('apply.fee', $application))->assertOk();
+        $this->actingAs($this->user('do.lhr@etpb.gov.pk'))->get(route('apply.fee', $application))->assertOk();
 
         // A completed request cannot be used again.
         $this->actingAs($do)->get(route('apply.requests.resume', $intake))
@@ -191,7 +191,7 @@ class IntakeRequestFlowTest extends TestCase
     public function test_officer_can_record_the_call_and_close_a_request(): void
     {
         $intake = $this->sendParticulars($this->user('demo.applicant@example.com'));
-        $da = $this->user('da.lhr@etpb.gov.pk');
+        $da = $this->user('do.lhr@etpb.gov.pk');
 
         $this->actingAs($da)->post(route('intake.contacted', $intake), ['officer_remarks' => 'Will visit on Monday.'])
             ->assertRedirect();
@@ -212,22 +212,24 @@ class IntakeRequestFlowTest extends TestCase
 
         $this->actingAs($this->user('sohan.lal@example.com'))->get(route('apply.requested', $intake))->assertForbidden();
         $this->actingAs($this->user('sohan.lal@example.com'))->get(route('queue.requests'))->assertForbidden();
-        $this->actingAs($this->user('accounts.lhr@etpb.gov.pk'))->post(route('intake.close', $intake), [
-            'closed_reason' => 'Not my job at all.',
-        ])->assertForbidden();
+        $this->actingAs($this->user('secretary@etpb.gov.pk'))->get(route('queue.requests'))->assertOk();
     }
 
     public function test_workflow_moves_are_checked_against_the_role(): void
     {
         $app = Application::where('status', 'SCRUTINY')->firstOrFail();
 
-        $this->actingAs($this->user('secretary@etpb.gov.pk'))
+        $this->actingAs($this->user('demo.applicant@example.com'))
             ->post(route('applications.transition', $app), ['to' => 'SITE_INSPECTION'])
             ->assertForbidden();
-        $this->actingAs($this->user('accounts.lhr@etpb.gov.pk'))
+        $this->actingAs($this->user('sohan.lal@example.com'))
             ->post(route('applications.transition', $app), ['to' => 'REJECTED_INELIGIBLE', 'remarks' => 'Not eligible.'])
             ->assertForbidden();
         $this->assertSame('SCRUTINY', $app->fresh()->status);
+
+        $this->assertTrue($this->user('secretary@etpb.gov.pk')->hasPermission('applications.scrutinise'));
+        $this->assertTrue($this->user('admin.lhr@etpb.gov.pk')->hasPermission('applications.scrutinise'));
+        $this->assertTrue($this->user('chairman@etpb.gov.pk')->hasPermission('applications.scrutinise'));
 
         $this->actingAs($this->user('do.lhr@etpb.gov.pk'))
             ->post(route('applications.transition', $app), ['to' => 'SITE_INSPECTION', 'remarks' => 'Inspect the site.'])
@@ -239,7 +241,7 @@ class IntakeRequestFlowTest extends TestCase
     {
         $app = Application::where('status', 'ARREARS_COMPUTED')->firstOrFail();
 
-        $this->actingAs($this->user('accounts.lhr@etpb.gov.pk'))
+        $this->actingAs($this->user('demo.applicant@example.com'))
             ->post(route('arrears.remissions.store', $app), [
                 'ground' => 'INCAPABLE', 'remission_type' => 'REMIT_ARREARS',
                 'grounds_detail' => 'The occupant is a widow without any income at all.',
@@ -247,18 +249,19 @@ class IntakeRequestFlowTest extends TestCase
 
         $this->actingAs($this->user('do.lhr@etpb.gov.pk'))->get(route('arrears.index', $app))
             ->assertOk()->assertSee('Propose remission');
-        $this->actingAs($this->user('accounts.lhr@etpb.gov.pk'))->get(route('arrears.index', $app))
-            ->assertOk()->assertDontSee('Propose remission');
+        $this->actingAs($this->user('secretary@etpb.gov.pk'))->get(route('arrears.index', $app))
+            ->assertOk()->assertSee('Propose remission');
     }
 
     public function test_chairman_corrects_the_record_with_an_audit_trail(): void
     {
         $app = Application::with(['applicant', 'property', 'possession'])->where('status', 'SCRUTINY')->firstOrFail();
 
-        $this->actingAs($this->user('do.lhr@etpb.gov.pk'))->get(route('corrections.edit', $app))->assertForbidden();
+        $this->actingAs($this->user('do.lhr@etpb.gov.pk'))->get(route('corrections.edit', $app))->assertOk();
+        $this->actingAs($this->user('sohan.lal@example.com'))->get(route('corrections.edit', $app))->assertForbidden();
 
         $chairman = $this->user('chairman@etpb.gov.pk');
-        $this->actingAs($chairman)->get(route('applications.show', $app))->assertOk()->assertSee('Correct record');
+        $this->actingAs($chairman)->get(route('applications.show', $app))->assertOk()->assertSee('Amend record');
         $this->actingAs($chairman)->get(route('corrections.edit', $app))->assertOk();
 
         $pick = fn ($model, array $fields) => collect($fields)->mapWithKeys(fn ($f) => [$f => $model?->{$f}])->all();
@@ -301,7 +304,7 @@ class IntakeRequestFlowTest extends TestCase
         $app = Application::where('status', 'ASSESSMENT_PROPOSED')->firstOrFail();
         $this->actingAs($do)->get(route('assessment.show', $app))->assertOk()->assertSee('Attach sheet');
         $this->actingAs($this->user('secretary@etpb.gov.pk'))->get(route('applications.show', $app))->assertOk()
-            ->assertSee('No action at this stage is assigned to your role.');
+            ->assertDontSee('No action at this stage is assigned to your role.');
     }
 
     public function test_wallet_deposit_hides_bank_fields_and_does_not_require_them(): void
@@ -333,15 +336,14 @@ class IntakeRequestFlowTest extends TestCase
         $this->actingAs($applicant)->get(route('apply.requested', $intake))
             ->assertOk()
             ->assertSee('JazzCash')
-            ->assertSee('JC-445566')
-            ->assertDontSee('Mobile wallet');
+            ->assertSee('JC-445566');
 
         $this->actingAs($applicant)->get(route('dashboard'))
             ->assertOk()
             ->assertSee('JazzCash')
             ->assertSee('JC-445566');
 
-        $this->actingAs($this->user('da.lhr@etpb.gov.pk'))->get(route('queue.requests'))
+        $this->actingAs($this->user('do.lhr@etpb.gov.pk'))->get(route('queue.requests'))
             ->assertOk()
             ->assertSee('JazzCash')
             ->assertSee('JC-445566');

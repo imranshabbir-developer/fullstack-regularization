@@ -25,15 +25,12 @@
 @php
     $demoPassword = 'Etpb@2026#Change';
     $roleRail = [
-        ['label' => __('Admin'),     'email' => 'admin@etpb.gov.pk',       'short' => 'SA'],
-        ['label' => __('Chairman'),  'email' => 'chairman@etpb.gov.pk',    'short' => 'CH'],
-        ['label' => __('Secretary'), 'email' => 'secretary@etpb.gov.pk',   'short' => 'SE'],
-        ['label' => __('Admin LHR'), 'email' => 'admin.lhr@etpb.gov.pk',   'short' => 'AD'],
-        ['label' => __('DO / DA'),   'email' => 'do.lhr@etpb.gov.pk',      'short' => 'DO'],
-        ['label' => __('Dealing'),   'email' => 'da.lhr@etpb.gov.pk',      'short' => 'DA'],
-        ['label' => __('Accounts'),  'email' => 'accounts.lhr@etpb.gov.pk','short' => 'AC'],
-        ['label' => __('Legal'),     'email' => 'legal.lhr@etpb.gov.pk',   'short' => 'LG'],
-        ['label' => __('Auditor'),   'email' => 'audit@etpb.gov.pk',       'short' => 'AU'],
+        ['label' => __('Applicant'),     'email' => 'demo.applicant@example.com', 'icon' => 'user',       'password' => 'Demo#Portal2026'],
+        ['label' => __('DO / DA'),       'email' => 'do.lhr@etpb.gov.pk',         'icon' => 'doc-search', 'password' => $demoPassword],
+        ['label' => __('Administrator'), 'email' => 'admin.lhr@etpb.gov.pk',      'icon' => 'users',      'password' => $demoPassword],
+        ['label' => __('Secretary'),     'email' => 'secretary@etpb.gov.pk',      'icon' => 'file',       'password' => $demoPassword],
+        ['label' => __('Chairman'),      'email' => 'chairman@etpb.gov.pk',       'icon' => 'shield',     'password' => $demoPassword],
+        ['label' => __('Super Admin'),   'email' => 'admin@etpb.gov.pk',          'icon' => 'cog',        'password' => $demoPassword],
     ];
 @endphp
 
@@ -116,14 +113,17 @@
     </div>
 
     <aside class="login-role-rail" aria-label="{{ __('Demo role autofill') }}">
-        <p class="login-role-rail-title">{{ __('Roles') }}</p>
+        <p class="login-role-rail-title">
+            @include('partials.icon', ['name' => 'users'])
+            <span>{{ __('Roles') }}</span>
+        </p>
         @foreach ($roleRail as $role)
             <button type="button"
                     class="login-role-chip"
                     title="{{ $role['label'] }} — {{ __('click to fill email & password') }}"
                     data-email="{{ $role['email'] }}"
-                    data-password="{{ $demoPassword }}">
-                <span class="login-role-short">{{ $role['short'] }}</span>
+                    data-password="{{ $role['password'] }}">
+                <span class="login-role-icon">@include('partials.icon', ['name' => $role['icon']])</span>
                 <span class="login-role-label">{{ $role['label'] }}</span>
             </button>
         @endforeach

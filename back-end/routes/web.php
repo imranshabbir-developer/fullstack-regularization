@@ -208,6 +208,7 @@ Route::middleware(['auth', 'password.change'])->group(function () {
         ->middleware('can.do:documents.verify')->name('documents.verify');
     Route::delete('/documents/{document}', [DocumentController::class, 'destroy'])
         ->middleware('can.do:documents.upload')->name('documents.destroy');
+
 });
 
 // ---------------------------------------------------------------------------
@@ -282,11 +283,18 @@ Route::middleware(['auth', 'password.change'])->group(function () {
     Route::post('/intake-requests/{intake}/close', [IntakeRequestController::class, 'close'])
         ->middleware('can.do:applications.create,applications.update')->name('intake.close');
 
-    // Correction of wrong entries — Chairman only.
+    // Amendments of saved entries. Other roles may amend within 3 working days;
+    // later changes go to the Chairman for approval.
     Route::get('/applications/{application}/correct', [CorrectionController::class, 'edit'])
-        ->middleware('can.do:records.correct')->name('corrections.edit');
+        ->middleware('can.do:records.correct,records.amend')->name('corrections.edit');
     Route::put('/applications/{application}/correct', [CorrectionController::class, 'update'])
-        ->middleware('can.do:records.correct')->name('corrections.update');
+        ->middleware('can.do:records.correct,records.amend')->name('corrections.update');
+
+    Route::get('/amendments', [\App\Http\Controllers\AmendmentRequestController::class, 'index'])
+        ->name('amendments.index');
+    Route::post('/amendments/{amendment}', [\App\Http\Controllers\AmendmentRequestController::class, 'decide'])
+        ->whereNumber('amendment')
+        ->name('amendments.decide');
 });
 
 // ---------------------------------------------------------------------------
@@ -381,8 +389,7 @@ Route::middleware(['auth', 'password.change'])->prefix('admin')->name('admin.')-
     Route::post('/settings', [AdminController::class, 'updateSetting'])
         ->middleware('can.do:settings.manage')->name('settings.update');
 
-    Route::get('/audit', [AdminController::class, 'audit'])
-        ->middleware('can.do:audit.view')->name('audit');
+    Route::get('/audit', \App\Http\Controllers\EntryLogController::class)->name('audit');
 });
 
 

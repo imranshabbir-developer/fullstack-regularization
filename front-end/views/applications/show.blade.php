@@ -129,11 +129,16 @@
                         @endif
                     </a>
                 @endcan
-                @can('do', 'records.correct')
+                @if (auth()->user()->hasAnyPermission('records.correct', 'records.amend'))
                     <a href="{{ route('corrections.edit', $a) }}" class="btn btn-outline btn-sm">
-                        @include('partials.icon', ['name' => 'cog']) {{ __('Correct record') }}
+                        @include('partials.icon', ['name' => 'cog']) {{ __('Amend record') }}
                     </a>
-                @endcan
+                @endif
+                @if (auth()->user()->hasRole('CHAIRMAN', 'SYSTEM_ADMIN'))
+                    <a href="{{ route('admin.audit', ['application' => $a->id]) }}" class="btn btn-outline btn-sm">
+                        @include('partials.icon', ['name' => 'shield']) {{ __('Logs of this entry') }}
+                    </a>
+                @endif
             </div>
         </div>
     </div>

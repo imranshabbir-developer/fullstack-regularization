@@ -31,7 +31,7 @@
                             {{ __('Rs. 5,000 deposit recorded:') }}
                             <strong>{{ __(\App\Models\FeePayment::label($intake->deposit_payload['instrument_type'] ?? null)) }}</strong>
                             {{ $intake->deposit_payload['instrument_no'] }}.
-                            {{ __('Accounts will confirm it after the application number is issued.') }}
+                            {{ __('The Deputy Administrator / District Officer will confirm it after the application number is issued.') }}
                         </p>
                     </div>
                 </div>

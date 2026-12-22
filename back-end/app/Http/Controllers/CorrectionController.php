@@ -6,6 +6,8 @@ use App\Models\Applicant;
 use App\Models\Application;
 use App\Models\PossessionDetail;
 use App\Models\Property;
+use App\Services\AmendmentWindow;
+use App\Services\EntryLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,19 +15,23 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Correction of wrong entries — the Chairman's power under the November 2026
- * decisions (`records.correct`). Only descriptive particulars are open to
- * correction here. Dates and figures that drive eligibility, rent or arrears
- * stay with their own statutory process, so a correction can never silently
- * restate a decision already taken. Every change is written to the audit log
- * with its old and new values and the reason given.
+ * Amendment of saved particulars.
+ *
+ * The Chairman can correct a record at any time. Every other role may amend
+ * an entry for 3 working days after it was saved. After that the entry is
+ * locked, and the proposed amendment is sent to the Chairman. It is applied
+ * only when the Chairman allows it.
  */
 class CorrectionController extends Controller
 {
     private const TYPES = ['RESIDENTIAL', 'COMMERCIAL', 'RESIDENTIAL_CUM_COMMERCIAL', 'OTHER'];
 
+    public function __construct(private readonly AmendmentWindow $window)
+    {
+    }
+
     /** Field => validation rules, grouped by the record they belong to. */
-    private function fields(): array
+    public static function fields(): array
     {
         return [
             'applicant' => [
@@ -61,14 +67,42 @@ class CorrectionController extends Controller
         ];
     }
 
+    public static function authorise(Request $request, Application $application): void
+    {
+        $user = $request->user();
+
+        abort_unless(
+            $user->hasAnyPermission('records.amend', 'records.correct'),
+            403,
+            __('You do not hold the permission required for this action.'),
+        );
+
+        if ($user->hasPermission('applications.view_all')) {
+            return;
+        }
+
+        if ($user->hasPermission('applications.view_district')
+            && (int) $application->district_id === (int) $user->district_id) {
+            return;
+        }
+
+        if ((int) $application->applicant?->user_id === (int) $user->id) {
+            return;
+        }
+
+        abort(403, __('This application is outside your jurisdiction.'));
+    }
+
     public function edit(Request $request, Application $application): View
     {
+        self::authorise($request, $application);
         $application->load(['applicant', 'property', 'possession']);
 
         $history = DB::table('audit_logs')
-            ->where('event', 'corrected')
+            ->whereIn('event', ['corrected', 'amendment_applied'])
             ->where(function ($q) use ($application) {
-                $q->where(fn ($w) => $w->where('auditable_type', Application::class)->where('auditable_id', $application->id))
+                $q->where('application_id', $application->id)
+                  ->orWhere(fn ($w) => $w->where('auditable_type', Application::class)->where('auditable_id', $application->id))
                   ->orWhere(fn ($w) => $w->where('auditable_type', Applicant::class)->where('auditable_id', $application->applicant_id))
                   ->orWhere(fn ($w) => $w->where('auditable_type', Property::class)->where('auditable_id', $application->property_id))
                   ->orWhere(fn ($w) => $w->where('auditable_type', PossessionDetail::class)
@@ -78,17 +112,43 @@ class CorrectionController extends Controller
             ->limit(25)
             ->get();
 
+        $windows = [];
+        foreach ([
+            'applicant' => $application->applicant,
+            'property' => $application->property,
+            'possession' => $application->possession,
+        ] as $group => $model) {
+            if (! $model) {
+                continue;
+            }
+            $windows[$group] = [
+                'entered_at' => $model->created_at,
+                'deadline' => $model->created_at ? $this->window->deadline($model->created_at) : null,
+                'open' => $this->window->canAmendDirectly($request->user(), $model->created_at),
+            ];
+        }
+
+        $requests = DB::table('amendment_requests')
+            ->where('application_id', $application->id)
+            ->orderByDesc('created_at')
+            ->limit(20)
+            ->get();
+
         return view('corrections.edit', [
             'application' => $application,
             'history'     => $history,
             'types'       => self::TYPES,
+            'windows'     => $windows,
+            'requests'    => $requests,
+            'isChairman'  => $this->window->isExempt($request->user()),
         ]);
     }
 
     public function update(Request $request, Application $application): RedirectResponse
     {
+        self::authorise($request, $application);
         $application->load(['applicant', 'property', 'possession']);
-        $groups = $this->fields();
+        $groups = self::fields();
 
         $rules = ['correction_reason' => ['required', 'string', 'min:20', 'max:2000']];
         foreach ($groups as $group => $fields) {
@@ -111,57 +171,105 @@ class CorrectionController extends Controller
             'possession' => $application->possession,
         ];
 
-        $changed = 0;
         $user = $request->user();
+        $direct = [];
+        $locked = [];
 
-        DB::transaction(function () use ($records, $data, $groups, $request, $user, &$changed) {
-            foreach ($records as $group => $model) {
-                if (! $model || ! isset($data[$group])) {
-                    continue;
+        foreach ($records as $group => $model) {
+            if (! $model || ! isset($data[$group])) {
+                continue;
+            }
+
+            $changes = [];
+            foreach (array_keys($groups[$group]) as $field) {
+                $value = $data[$group][$field] ?? null;
+                $value = is_string($value) ? trim($value) : $value;
+                $value = $value === '' ? null : $value;
+
+                if ((string) ($model->{$field} ?? '') !== (string) ($value ?? '')) {
+                    $changes[$field] = [
+                        'old' => $model->{$field},
+                        'new' => $value,
+                    ];
                 }
+            }
 
-                $old = [];
-                $new = [];
-                foreach (array_keys($groups[$group]) as $field) {
-                    $value = $data[$group][$field] ?? null;
-                    $value = is_string($value) ? trim($value) : $value;
-                    $value = $value === '' ? null : $value;
+            if ($changes === []) {
+                continue;
+            }
 
-                    if ((string) ($model->{$field} ?? '') !== (string) ($value ?? '')) {
-                        $old[$field] = $model->{$field};
-                        $new[$field] = $value;
-                    }
-                }
+            if ($this->window->canAmendDirectly($user, $model->created_at)) {
+                $direct[$group] = $changes;
+            } else {
+                $locked[$group] = $changes;
+            }
+        }
 
-                if ($new === []) {
-                    continue;
-                }
+        if ($direct === [] && $locked === []) {
+            return back()->withInput()->with('warning', __('Nothing was changed, so no correction was recorded.'));
+        }
 
-                $model->forceFill($new)->save();
+        $changed = 0;
+
+        DB::transaction(function () use ($records, $direct, $locked, $data, $request, $user, $application, &$changed) {
+            foreach ($direct as $group => $changes) {
+                $model = $records[$group];
+                $new = array_map(fn ($change) => $change['new'], $changes);
+                $old = array_map(fn ($change) => $change['old'], $changes);
+                $model->forceFill($new + ['updated_by' => $user->id])->save();
                 $changed += count($new);
 
-                DB::table('audit_logs')->insert([
-                    'auditable_type' => $model::class,
-                    'auditable_id'   => $model->id,
-                    'table_name'     => $model->getTable(),
-                    'event'          => 'corrected',
-                    'old_values'     => json_encode($old, JSON_UNESCAPED_UNICODE),
-                    'new_values'     => json_encode($new, JSON_UNESCAPED_UNICODE),
-                    'user_id'        => $user->id,
-                    'user_name'      => $user->name,
-                    'user_role'      => $user->primaryRole()?->code,
-                    'ip_address'     => $request->ip(),
-                    'user_agent'     => mb_substr((string) $request->userAgent(), 0, 255),
-                    'url'            => mb_substr($request->fullUrl(), 0, 500),
-                    'method'         => $request->method(),
-                    'description'    => $data['correction_reason'],
-                    'created_at'     => now(),
+                EntryLogger::write(
+                    'corrected',
+                    $data['correction_reason'],
+                    $user,
+                    (int) $application->id,
+                    $model->getTable(),
+                    (int) $model->id,
+                    $old,
+                    $new,
+                    $model::class,
+                );
+            }
+
+            if ($locked !== []) {
+                DB::table('amendment_requests')->insert([
+                    'application_id' => $application->id,
+                    'requested_by' => $user->id,
+                    'requester_name' => $user->name,
+                    'requester_role' => $user->primaryRole()?->code,
+                    'action' => 'correct_particulars',
+                    'changes' => json_encode($locked, JSON_UNESCAPED_UNICODE),
+                    'reason' => $data['correction_reason'],
+                    'status' => 'PENDING',
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ]);
+
+                EntryLogger::write(
+                    'amendment_requested',
+                    'Amendment requested after the 3-working-day period and sent to the Chairman. Reason: ' . $data['correction_reason'],
+                    $user,
+                    (int) $application->id,
+                    'amendment_requests',
+                    null,
+                    null,
+                    $locked,
+                );
             }
         });
 
-        if ($changed === 0) {
-            return back()->withInput()->with('warning', __('Nothing was changed, so no correction was recorded.'));
+        if ($locked !== [] && $changed === 0) {
+            return redirect()->route('corrections.edit', $application)->with('warning', __(
+                'This entry is locked because 3 working days have passed since it was saved. The requested change has been sent to the Chairman and will take place only if the Chairman allows it.'
+            ));
+        }
+
+        if ($locked !== []) {
+            return redirect()->route('corrections.edit', $application)->with('warning', __(
+                ':count field(s) were amended. The changes to locked entries were sent to the Chairman and will take place only if the Chairman allows them.',
+                ['count' => $changed],
+            ));
         }
 
         return redirect()->route('corrections.edit', $application)

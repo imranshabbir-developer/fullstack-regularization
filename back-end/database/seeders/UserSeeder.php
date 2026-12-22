@@ -33,10 +33,6 @@ class UserSeeder extends Seeder
             ['Secretary to the Board','secretary@etpb.gov.pk','3520112345679', 'Secretary to the Board', 'SECRETARY',         $lahoreOffice,         null],
             ['Administrator Lahore', 'admin.lhr@etpb.gov.pk','3520112345673', 'Administrator',          'ADMINISTRATOR',     $lahoreOffice,         $lahore],
             ['District Officer Lahore','do.lhr@etpb.gov.pk', '3520112345674', 'Deputy Administrator',   'DISTRICT_OFFICER',  $lahoreDistrictOffice, $lahore],
-            ['Dealing Assistant',    'da.lhr@etpb.gov.pk',   '3520112345675', 'Dealing Assistant',      'DEALING_ASSISTANT', $lahoreDistrictOffice, $lahore],
-            ['Accounts Officer',     'accounts.lhr@etpb.gov.pk','3520112345676','Accounts Officer',     'ACCOUNTS_OFFICER',  $lahoreDistrictOffice, $lahore],
-            ['Legal Officer',        'legal.lhr@etpb.gov.pk','3520112345677', 'Legal Officer',          'LEGAL_OFFICER',     $lahoreDistrictOffice, $lahore],
-            ['Internal Auditor',     'audit@etpb.gov.pk',    '3520112345678', 'Auditor',                'AUDITOR',           $lahoreOffice,         null],
         ];
 
         foreach ($accounts as [$name, $email, $cnic, $designation, $roleCode, $officeId, $districtId]) {

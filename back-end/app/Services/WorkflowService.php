@@ -358,7 +358,7 @@ class WorkflowService
     }
 
     /**
-     * The gate the whole scheme turns on. Until Accounts confirms the deposit
+     * The gate the whole scheme turns on. Until the Deputy Administrator / District Officer confirms the deposit
      * the application sits at "pending" and the department does not touch it.
      */
     private function paymentConfirmed(): callable
@@ -370,7 +370,7 @@ class WorkflowService
 
             $fee = $this->settings->decimal('processing_fee', '5000.00');
 
-            return __('Payment is still PENDING. The application cannot be processed until the deposit of Rs. :amount in favour of Chairman ETPB is confirmed by Accounts.', [
+            return __('Payment is still PENDING. The application cannot be processed until the deposit of Rs. :amount in favour of Chairman ETPB is confirmed by the Deputy Administrator / District Officer.', [
                 'amount' => number_format((float) $fee, 0),
             ]);
         };

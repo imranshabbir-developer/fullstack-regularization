@@ -68,7 +68,7 @@
         <div class="tile-sub">{{ __(':amount outstanding', ['amount' => $short($h['outstanding'])]) }}</div>
     </div>
     <div class="tile {{ $breachCount > 0 ? 'is-danger' : 'is-gold' }}">
-        <div class="tile-label">{{ __('SLA breaches') }}</div>
+        <div class="tile-label">{{ __('Governing Law Breaches') }}</div>
         <div class="tile-value">{{ number_format($breachCount) }}</div>
         <div class="tile-sub">{{ __('assessment + approval') }}</div>
     </div>
@@ -158,5 +158,7 @@
     </div>
     </div>
 </div>
+
+@include('partials.dashboard-entry-logs')
 
 @endsection

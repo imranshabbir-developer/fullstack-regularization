@@ -18,24 +18,23 @@ dashboard, not copied from a seeder. If one stops working, re-run the seeders
 
 ## Officers
 
-All eight use the **same password**.
+All officer accounts use the **same password**.
 
 **`Etpb@2026#Change`**
 
 | Email | Role | District | What they do |
 |---|---|---|---|
-| `admin@etpb.gov.pk` | System Administrator | — | Everything. Users, reference data, statutory settings, audit trail |
-| `chairman@etpb.gov.pk` | Chairman, ETPB | — | Executive reports, remission of rent under Clause 12 |
-| `secretary@etpb.gov.pk` | Secretary to the Board | — | **Consolidated / at-a-glance / deep reports** for senior government; read-only oversight |
-| `admin.lhr@etpb.gov.pk` | Administrator | Lahore | **Approves regularization**, within one month and with reasons — Clause 3(ii)(d) |
-| `do.lhr@etpb.gov.pk` | District Officer | Lahore | **Assesses and fixes the rent** — Clause 10. The busiest desk in the system |
-| `da.lhr@etpb.gov.pk` | Dealing Assistant | Lahore | Files applications for people who come to the counter |
-| `accounts.lhr@etpb.gov.pk` | Accounts Officer / Cashier | Lahore | **Confirms the Rs. 5,000 deposit** and flips the status to `PAID` |
-| `legal.lhr@etpb.gov.pk` | Legal Officer | Lahore | Court cases and stay orders |
-| `audit@etpb.gov.pk` | Auditor | — | Read-only, across everything |
+| `admin@etpb.gov.pk` | System Administrator (Super Admin) | — | Users, reference data, statutory settings, and entry logs |
+| `chairman@etpb.gov.pk` | Chairman, ETPB | — | Super authority over every application. Amends records at any time, decides amendment requests, and reviews entry logs |
+| `secretary@etpb.gov.pk` | Secretary to the Board | — | Supervises applications and can check and complete the process on behalf of the Deputy Administrator / District Officer |
+| `admin.lhr@etpb.gov.pk` | Administrator | Lahore | Supervises applications and can check and complete the process on behalf of the Deputy Administrator / District Officer |
+| `do.lhr@etpb.gov.pk` | Deputy Administrator / District Officer | Lahore | Receives applications submitted by applicants, checks them, confirms deposits, and completes the remaining process |
 
-A District Officer sees only their own district. The Chairman, the System
-Administrator and the Auditor see every district.
+The Dealing Assistant, Accounts Officer, Legal Officer and Auditor roles are retired, and those accounts are suspended.
+
+A Deputy Administrator / District Officer sees only their own district. The Chairman, the Secretary, the Administrator and the System Administrator see every district.
+
+Every role except the Chairman can amend a saved entry for 3 working days after it was saved. After that the entry is locked, and a requested change goes to the Chairman. It takes place only when the Chairman allows it. Working days are Monday to Friday.
 
 ---
 

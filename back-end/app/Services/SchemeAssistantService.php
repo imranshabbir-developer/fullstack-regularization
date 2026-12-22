@@ -132,7 +132,7 @@ class SchemeAssistantService
                         __('Draw it in favour of **Chairman ETPB**'),
                         __('Then record the instrument details in the portal — bank, branch and branch code, and the date'),
                     ]),
-                    __('Until Accounts confirms the instrument with the bank your application stays marked **PENDING** and **the department will not process it**. Once confirmed it becomes **PAID** and the officers begin work.'),
+                    __('Until the Deputy Administrator / District Officer confirms the instrument with the bank your application stays marked **PENDING** and **the department will not process it**. Once confirmed it becomes **PAID** and the officers begin work.'),
                     __('Recording the details in the portal is not the same as paying — the deposit still has to reach the bank.'),
                 ),
                 'followups' => [__('What happens after I pay?'), __('How long does it take?')],
@@ -253,7 +253,7 @@ class SchemeAssistantService
                     __('The steps are:'),
                     $this->numbered([
                         __('You file the application and record your **Rs. :fee** deposit', $fee),
-                        __('**Accounts** confirms the deposit — your status changes from PENDING to **PAID**'),
+                        __('**The Deputy Administrator / District Officer** confirms the deposit — your status changes from PENDING to **PAID**'),
                         __('The **District Officer** scrutinises your papers and inspects the site'),
                         __('He proposes a rent, issues a **public notice** and allows **15 days** for objections'),
                         __('Objections are heard and decided'),
@@ -343,7 +343,7 @@ class SchemeAssistantService
                 'clause'   => null,
                 'answer'   => $this->paragraphs(
                     __('For anything this assistant cannot answer, contact the **ETPB district office** for the district where the property is.'),
-                    __('Take your CNIC, your application number if you already have one, and your original documents. The Dealing Assistant there can also file an application on your behalf if you cannot use the portal yourself.'),
+                    __('Take your CNIC, your application number if you already have one, and your original documents. The Deputy Administrator / District Officer there can also file an application on your behalf if you cannot use the portal yourself.'),
                 ),
             ],
             [

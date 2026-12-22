@@ -333,7 +333,7 @@ Every report screen offers **PDF**, **MS Word**, and **Excel**, laid out as offi
 | Report | Route | Contents | Best for |
 |---|---|---|---|
 | **At a glance** | Reports → At a glance | One-page performance: volumes, recovery, SLA on-time %, district summary, monthly intake | Chairman / Secretary briefing |
-| **Consolidated / master** | Reports → Consolidated report | Full picture: headlines, **named SLA breaches**, district league, stages, objections, **arrears ageing**, fee by instrument, litigation, intake & disposal trends | Higher authorities / Board pack |
+| **Consolidated / master** | Reports → Consolidated report | Full picture: headlines, **named Governing Law Breaches**, district league, stages, objections, **arrears ageing**, fee by instrument, litigation, intake & disposal trends | Higher authorities / Board pack |
 | **Deep (single case)** | Open any case → Deep report | Applicant, property, area trace, geo, evidence list, rates, schedule, ledger, objections, litigation, fee, approvals, history | Case file for Administrator / DO / court |
 | **Registers** | Reports → Registers | Operational lists (filterable) | Day-to-day offices |
 

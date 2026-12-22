@@ -64,13 +64,6 @@ class ReportController extends Controller
             'generatedBy'  => $user,
             'reportCode'   => 'PERF',
             'reference'    => 'ETPB/ROP/PERF/' . now()->format('Y') . '/' . now()->format('mdHi'),
-            'distribution' => [
-                'The Minister-in-charge of the Division concerned.',
-                'The Secretary to Government of the Punjab, concerned Department.',
-                'The Chairman, Evacuee Trust Property Board, Lahore.',
-                'The Secretary to the Board, Evacuee Trust Property Board, Lahore.',
-                'Office record.',
-            ],
         ];
 
         if ($format = $this->requestedFormat($request)) {
@@ -116,16 +109,6 @@ class ReportController extends Controller
             'generatedBy'  => $user,
             'reportCode'   => 'CONS',
             'reference'    => 'ETPB/ROP/CONS/' . now()->format('Y') . '/' . now()->format('mdHi'),
-            'distribution' => [
-                'The Minister-in-charge of the Division concerned.',
-                'The Secretary to Government of the Punjab, concerned Department.',
-                'The Chairman, Evacuee Trust Property Board, Lahore.',
-                'The Secretary to the Board, Evacuee Trust Property Board, Lahore.',
-                'All Administrators, Evacuee Trust Property Board.',
-                'All District Officers concerned.',
-                'The Director (Finance & Accounts), Evacuee Trust Property Board.',
-                'Office record.',
-            ],
         ];
 
         if ($format = $this->requestedFormat($request)) {
@@ -197,12 +180,6 @@ class ReportController extends Controller
             'generatedBy'        => $request->user(),
             'reportCode'         => 'CASE',
             'reference'          => $application->application_no,
-            'distribution'       => [
-                'The Administrator concerned.',
-                'The District Officer, ' . ($application->district?->name ?? 'concerned district') . '.',
-                'The applicant, ' . ($application->applicant?->full_name ?? '') . '.',
-                'Case file.',
-            ],
         ];
 
         if ($format = $this->requestedFormat($request)) {
@@ -243,11 +220,6 @@ class ReportController extends Controller
             'generatedBy' => $user,
             'reportCode'  => 'REG',
             'reference'   => 'ETPB/ROP/REG/' . now()->format('Y') . '/' . now()->format('mdHi'),
-            'distribution' => [
-                'The Administrator concerned.',
-                'The District Officer concerned.',
-                'Office record.',
-            ],
         ];
 
         if ($format = $this->requestedFormat($request)) {

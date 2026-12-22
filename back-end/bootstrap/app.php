@@ -23,6 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
             \Illuminate\View\Middleware\ShareErrorsFromSession::class,
             \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
+            \App\Http\Middleware\EnforceAmendmentWindow::class,
+            \App\Http\Middleware\RecordEntryLog::class,
         ]);
 
         $middleware->alias([

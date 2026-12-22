@@ -80,11 +80,11 @@ class FeeController extends Controller
         ]);
 
         return back()->with('status',
-            __('Deposit recorded. The application stays PENDING until Accounts confirms the deposit.'));
+            __('Deposit recorded. The application stays PENDING until the Deputy Administrator / District Officer confirms the deposit.'));
     }
 
     /**
-     * Accounts confirms — or rejects — the instrument. This is the only place
+     * The Deputy Administrator / District Officer confirms — or rejects — the instrument. This is the only place
      * an application becomes PAID.
      */
     public function confirm(Request $request, FeePayment $payment): RedirectResponse

@@ -7,10 +7,9 @@
 /*
    Official document styling.
 
-   Laid out the way a Punjab government office lays out a report on paper: a
+   Laid out the way a Government of Pakistan office lays out a report on paper: a
    centred letterhead, a rule, the reference number and date on one line, an
-   underlined SUBJECT, the body, and a signature block above a distribution
-   list. Serif throughout, because official correspondence here is set in
+   underlined SUBJECT, the body, and a signature block. Serif throughout, because official correspondence here is set in
    serif and a sans-serif report reads as a printout rather than a document.
 
    Plain CSS only — Dompdf and PhpWord each parse a narrow subset, so nothing
@@ -156,7 +155,7 @@ table.stats td { border: 0.5pt solid #6E7C76; padding: 6pt 7pt; width: 25%; vert
 .keep      { page-break-inside: avoid; }
 .pagebreak { page-break-after: always; }
 
-/* ---- signature and distribution ---------------------------------------- */
+/* ---- signature ---------------------------------------------------------- */
 
 .sigwrap    { width: 100%; border-collapse: collapse; margin-top: 26pt; }
 .sigwrap td { border: 0; padding: 0; vertical-align: top; }
@@ -187,7 +186,7 @@ table.stats td { border: 0.5pt solid #6E7C76; padding: 6pt 7pt; width: 25%; vert
 
 {{-- ============ Letterhead ============ --}}
 <div class="lh">
-    <div class="govt">GOVERNMENT OF THE PUNJAB</div>
+    <div class="govt">GOVERNMENT OF PAKISTAN</div>
     <div class="dept">EVACUEE TRUST PROPERTY BOARD</div>
     <div class="scheme">
         Scheme for the Management and Disposal of Urban Evacuee Trust Properties, 1977
@@ -234,21 +233,6 @@ table.stats td { border: 0.5pt solid #6E7C76; padding: 6pt 7pt; width: 25%; vert
         </tr>
     </table>
 @endisset
-
-{{-- ============ Distribution ============ --}}
-<div class="distro">
-    <div class="hd">Copy forwarded for information and necessary action to:&mdash;</div>
-    <ol>
-        @foreach (($distribution ?? [
-            'The Chairman, Evacuee Trust Property Board, Lahore.',
-            'The Administrator concerned.',
-            'The District Officer concerned.',
-            'Office record.',
-        ]) as $line)
-            <li>{{ $line }}</li>
-        @endforeach
-    </ol>
-</div>
 
 <div class="endorse">
     This report is generated from the case record maintained under the Scheme 1977.

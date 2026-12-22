@@ -54,11 +54,11 @@ Open: **http://127.0.0.1:8000**
 
 | Email | Role |
 |---|---|
-| `chairman@etpb.gov.pk` | Chairman (charts + reports) |
-| `secretary@etpb.gov.pk` | Secretary (charts + reports) |
-| `admin.lhr@etpb.gov.pk` | Administrator (approvals) |
-| `do.lhr@etpb.gov.pk` | District Officer |
-| `accounts.lhr@etpb.gov.pk` | Accounts (Rs. 5,000) |
+| `admin@etpb.gov.pk` | Super Admin |
+| `chairman@etpb.gov.pk` | Chairman |
+| `secretary@etpb.gov.pk` | Secretary |
+| `admin.lhr@etpb.gov.pk` | Administrator |
+| `do.lhr@etpb.gov.pk` | Deputy Administrator / District Officer |
 
 | Applicant | Password |
 |---|---|
@@ -99,10 +99,13 @@ The clone carries `database/snapshot/` (live records from the last laptop) plus 
 
 The committed snapshot currently has:
 
-- 20 migrations → full schema, including wallet payments and intake deposits  
-- 12 login accounts (officers + public applicants)  
-- 5 applications, 5 fee payments, 4 intake requests  
+- 22 migrations → full schema, including wallet payments, intake deposits, Property Number, Street No., Block No., amendment requests and entry logs  
+- 13 user accounts: the active Super Admin, Chairman, Secretary, Administrator, Deputy Administrator / District Officer and applicants, plus the suspended accounts of retired roles  
+- 7 applications, 7 fee payments, 4 intake requests  
+- 1 amendment request and 5 entry log records  
 - Charts load after `npm run build` (done by setup script)
+
+If the database port in `back-end/.env` cannot be reached, setup tries ports 3306 and 3307 and saves the port that accepts the connection. This covers XAMPP MariaDB on 3307 when another MySQL service uses 3306.
 
 A fresh `migrate:fresh --seed` still rebuilds the original demo set (18 applications) if you need that instead of the snapshot.
 

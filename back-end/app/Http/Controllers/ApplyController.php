@@ -528,7 +528,7 @@ class ApplyController extends Controller
 
         $user = $request->user();
         abort_unless($user->hasPermission('applications.submit'), 403,
-            __('Only the applicant or the Dealing Assistant can submit the application.'));
+            __('Only the applicant or the Deputy Administrator / District Officer can submit the application.'));
 
         $application->loadMissing('applicant');
 

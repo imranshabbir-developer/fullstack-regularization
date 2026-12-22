@@ -44,10 +44,56 @@
     @include('partials.icon', ['name' => 'info'])
     <div>
         <p class="mb-0">
-            {{ __('Only descriptive particulars can be corrected here. Dates, areas and amounts that decide eligibility, rent or arrears follow their own statutory process. Every correction is recorded in the audit log with the old value, the new value and your reason.') }}
+            @if ($isChairman)
+                {{ __('As Chairman, you can amend this record at any time. Every amendment is recorded in the entry log with the old value, the new value and your reason.') }}
+            @else
+                {{ __('You can amend an entry for 3 working days after it was saved. After 3 working days the entry is locked, and a requested change is sent to the Chairman. It takes place only if the Chairman allows it.') }}
+            @endif
         </p>
+        @unless ($isChairman)
+            <ul class="mt-2 mb-0 text-[.85rem]">
+                @foreach ($windows as $group => $window)
+                    <li>
+                        <strong>{{ ['applicant' => __('Applicant'), 'property' => __('Property'), 'possession' => __('Possession')][$group] ?? $group }}:</strong>
+                        @if ($window['open'])
+                            {{ __('Open for amendment until :date', ['date' => $window['deadline']?->translatedFormat('d-m-Y')]) }}
+                        @else
+                            <span class="badge badge-warn">{{ __('Locked') }}</span>
+                            {{ __('Locked since :date. Changes are sent to the Chairman.', ['date' => $window['deadline']?->translatedFormat('d-m-Y')]) }}
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        @endunless
     </div>
 </div>
+
+@if ($requests->isNotEmpty())
+    <div class="card">
+        <div class="card-head"><h3>{{ __('Amendment requests') }}</h3></div>
+        <div class="table-wrap border-0 rounded-none">
+            <table class="data">
+                <thead>
+                <tr><th>{{ __('Requested') }}</th><th>{{ __('Requested by') }}</th><th>{{ __('Reason') }}</th><th>{{ __('Status') }}</th></tr>
+                </thead>
+                <tbody>
+                @foreach ($requests as $item)
+                    <tr>
+                        <td class="nowrap">{{ \Illuminate\Support\Carbon::parse($item->created_at)->translatedFormat('d-m-Y H:i') }}</td>
+                        <td>{{ $item->requester_name ? __($item->requester_name) : '—' }}</td>
+                        <td class="text-[.82rem]">{{ $item->reason }}</td>
+                        <td>
+                            <span class="badge badge-{{ $item->status === 'PENDING' ? 'warn' : ($item->status === 'APPROVED' ? 'good' : 'danger') }}">
+                                {{ ['PENDING' => __('Pending'), 'APPROVED' => __('Allowed'), 'REJECTED' => __('Not allowed')][$item->status] ?? $item->status }}
+                            </span>
+                        </td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+@endif
 
 <form method="POST" action="{{ route('corrections.update', $application) }}" novalidate>
     @csrf
@@ -255,7 +301,8 @@
         <div class="card-foot">
             <div class="btn-row">
                 <button type="submit" class="btn btn-primary">
-                    @include('partials.icon', ['name' => 'check']) {{ __('Save correction') }}
+                    @include('partials.icon', ['name' => 'check'])
+                    {{ ! $isChairman && collect($windows)->contains(fn ($w) => ! $w['open']) ? __('Save amendment or send to Chairman') : __('Save correction') }}
                 </button>
                 <a href="{{ route('applications.show', $application) }}" class="btn btn-ghost">{{ __('Cancel') }}</a>
             </div>

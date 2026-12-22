@@ -95,16 +95,72 @@ try {
         if ($line -match '^\s*DB_HOST=(.*)$') { $DbHost = $Matches[1].Trim().Trim('"') }
     }
 
-    if (Test-Path $Mysql) {
-        Write-Host "Ensuring MySQL databases exist on ${DbHost}:${DbPort}..." -ForegroundColor Green
-        $passArg = @()
-        if ($DbPass -ne '') { $passArg = @("--password=$DbPass") }
-        & $Mysql "--host=$DbHost" "--port=$DbPort" "--user=$DbUser" @passArg -e "CREATE DATABASE IF NOT EXISTS ``$DbName`` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-        if ($LASTEXITCODE -ne 0) { throw 'Could not create MySQL database. Is MySQL running, and is DB_PASSWORD in back-end/.env correct?' }
-        & $Mysql "--host=$DbHost" "--port=$DbPort" "--user=$DbUser" @passArg -e "CREATE DATABASE IF NOT EXISTS ``etpb_regularization_test`` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-    } else {
-        Write-Host 'mysql.exe not found — create database etpb_regularization in phpMyAdmin if migrate fails.' -ForegroundColor Yellow
+    # XAMPP MariaDB listens on 3306 on a standard install. When another MySQL
+    # service already uses 3306, XAMPP is often moved to 3307. Use the port in
+    # .env when it accepts these credentials; otherwise try the other common port
+    # and save the working port in .env so the application uses the same server.
+    $Probe = Join-Path $env:TEMP 'etpb-db-port-probe.php'
+    @'
+<?php
+$host = getenv('ETPB_PROBE_HOST');
+$port = getenv('ETPB_PROBE_PORT');
+$user = getenv('ETPB_PROBE_USER');
+$pass = getenv('ETPB_PROBE_PASS');
+try {
+    $pdo = new PDO("mysql:host={$host};port={$port}", $user, $pass, [PDO::ATTR_TIMEOUT => 4]);
+    foreach ([getenv('ETPB_PROBE_DB'), 'etpb_regularization_test'] as $db) {
+        $name = str_replace('`', '', $db);
+        $pdo->exec("CREATE DATABASE IF NOT EXISTS `{$name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
     }
+    exit(0);
+} catch (Throwable $e) {
+    fwrite(STDERR, $e->getMessage() . PHP_EOL);
+    exit(1);
+}
+'@ | Set-Content -Path $Probe -Encoding UTF8
+
+    $env:ETPB_PROBE_HOST = $DbHost
+    $env:ETPB_PROBE_USER = $DbUser
+    $env:ETPB_PROBE_PASS = $DbPass
+    $env:ETPB_PROBE_DB = $DbName
+
+    $portsToTry = @($DbPort)
+    if ($DbHost -in @('127.0.0.1', 'localhost')) {
+        foreach ($candidate in @('3306', '3307')) {
+            if ($portsToTry -notcontains $candidate) { $portsToTry += $candidate }
+        }
+    }
+
+    $ConnectedPort = $null
+    foreach ($candidate in $portsToTry) {
+        $env:ETPB_PROBE_PORT = $candidate
+        & $Php $Probe 2>$null
+        if ($LASTEXITCODE -eq 0) {
+            $ConnectedPort = $candidate
+            break
+        }
+        Write-Host "Database server on ${DbHost}:${candidate} did not accept the connection." -ForegroundColor Yellow
+    }
+    Remove-Item $Probe -ErrorAction SilentlyContinue
+
+    if (-not $ConnectedPort) {
+        throw "Could not connect to MySQL on ${DbHost} (ports tried: $($portsToTry -join ', ')). Start MySQL in XAMPP, and if root has a password set DB_PASSWORD in back-end/.env, then re-run."
+    }
+
+    if ($ConnectedPort -ne $DbPort) {
+        $envLines = Get-Content '.env'
+        $envLines = $envLines | ForEach-Object {
+            if ($_ -match '^\s*DB_PORT=') { "DB_PORT=$ConnectedPort" } else { $_ }
+        }
+        if (-not ($envLines | Where-Object { $_ -match '^\s*DB_PORT=' })) {
+            $envLines += "DB_PORT=$ConnectedPort"
+        }
+        [System.IO.File]::WriteAllLines((Join-Path (Get-Location) '.env'), [string[]]$envLines, (New-Object System.Text.UTF8Encoding $false))
+        Write-Host "Using database port $ConnectedPort and saved it as DB_PORT in back-end/.env." -ForegroundColor Yellow
+        $DbPort = $ConnectedPort
+    }
+
+    Write-Host "Database ${DbName} is ready on ${DbHost}:${DbPort}." -ForegroundColor Green
 
     # Storage folders Git does not keep empty trees for.
     @(
@@ -208,11 +264,11 @@ Listen 8080
     Write-Host ''
     Write-Host 'LOGIN (see ACCOUNTS.md / START_HERE.md for full list):' -ForegroundColor Cyan
     Write-Host '  Officers (all):     Etpb@2026#Change'
-    Write-Host '    chairman@etpb.gov.pk       Chairman (charts + reports)'
-    Write-Host '    secretary@etpb.gov.pk      Secretary (charts + reports)'
-    Write-Host '    admin.lhr@etpb.gov.pk       Administrator'
-    Write-Host '    do.lhr@etpb.gov.pk          District Officer'
-    Write-Host '    accounts.lhr@etpb.gov.pk    Accounts Officer'
+    Write-Host '    admin@etpb.gov.pk          Super Admin'
+    Write-Host '    chairman@etpb.gov.pk       Chairman'
+    Write-Host '    secretary@etpb.gov.pk      Secretary'
+    Write-Host '    admin.lhr@etpb.gov.pk      Administrator'
+    Write-Host '    do.lhr@etpb.gov.pk         Deputy Administrator / District Officer'
     Write-Host '  Applicants:'
     Write-Host '    demo.applicant@example.com / Demo#Portal2026'
     Write-Host '    imran.shabbir@example.com  / Imran@Portal2026'

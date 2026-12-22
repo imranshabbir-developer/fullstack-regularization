@@ -75,7 +75,7 @@
     </thead>
     <tbody>
     <tr>
-        <td>Deposits confirmed by Accounts</td>
+        <td>Deposits confirmed</td>
         <td class="num">{{ number_format($h['fee_count']) }}</td>
         <td class="num">{{ $rs($h['fee_total']) }}</td>
     </tr>

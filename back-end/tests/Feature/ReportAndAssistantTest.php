@@ -123,15 +123,15 @@ class ReportAndAssistantTest extends TestCase
             'reportCode'  => 'TEST',
         ])->render();
 
-        $this->assertStringContainsString('GOVERNMENT OF THE PUNJAB', $html);
+        $this->assertStringContainsString('GOVERNMENT OF PAKISTAN', $html);
         $this->assertStringContainsString('EVACUEE TRUST PROPERTY BOARD', $html);
         $this->assertStringContainsString('Scheme for the Management and Disposal', $html);
         $this->assertStringContainsString('SUBJECT:', $html);
-        $this->assertStringContainsString('Copy forwarded for information', $html);
+        $this->assertStringNotContainsString('Copy forwarded for information', $html);
         $this->assertStringContainsString('ETPB/ROP/TEST/', $html);
     }
 
-    public function test_a_supplied_distribution_list_is_used(): void
+    public function test_a_supplied_distribution_list_is_not_printed(): void
     {
         $html = view('layouts.print', [
             'generatedAt'  => now(),
@@ -140,7 +140,8 @@ class ReportAndAssistantTest extends TestCase
             'distribution' => ['The Minister-in-charge of the Division concerned.'],
         ])->render();
 
-        $this->assertStringContainsString('The Minister-in-charge of the Division concerned.', $html);
+        $this->assertStringNotContainsString('The Minister-in-charge of the Division concerned.', $html);
+        $this->assertStringNotContainsString('Copy forwarded for information', $html);
     }
 
     public function test_the_signature_block_names_the_generating_officer(): void

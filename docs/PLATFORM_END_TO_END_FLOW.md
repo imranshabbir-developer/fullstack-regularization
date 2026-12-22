@@ -619,7 +619,7 @@ Every report screen offers **PDF**, **MS Word**, **Excel**, and **Print**, in of
 | Report | Menu path | Contents |
 |---|---|---|
 | **At a glance** | Reports → At a glance | One-page performance: volumes, recovery, SLA %, districts, monthly intake |
-| **Consolidated / master** | Reports → Consolidated report | Full pack: headlines, **named SLA breaches**, district league, stages, objections, arrears ageing, fee by instrument, litigation, intake & disposal |
+| **Consolidated / master** | Reports → Consolidated report | Full pack: headlines, **named Governing Law Breaches**, district league, stages, objections, arrears ageing, fee by instrument, litigation, intake & disposal |
 | **Deep (single case)** | Case file → Deep report | Full dossier: applicant, property, area trace, evidence list, rates, schedule, ledger, objections, litigation, fee, approvals, history |
 | **Registers** | Reports → Registers | Operational lists |
 

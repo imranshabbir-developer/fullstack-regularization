@@ -1,14 +1,14 @@
 @extends('layouts.app')
 
-@section('title', __('Audit log'))
-@section('heading', __('Audit log'))
+@section('title', __('Entry logs'))
+@section('heading', __('Entry logs'))
 
 @section('content')
 
 <div class="page-head">
-    <h1>{{ __('Audit log') }}</h1>
+    <h1>{{ __('Entry logs') }} — {{ $audience }}</h1>
     <p class="lede">
-        {{ __('Append-only. Nothing in the application writes to this screen and nothing deletes from it — that is the point of having one.') }}
+        {{ __('A record of who made each entry, amendment and status change. Entries cannot be edited or deleted from this screen.') }}
     </p>
 </div>
 
@@ -21,7 +21,7 @@
                 <select id="event" name="event" class="select">
                     <option value="">{{ __('All events') }}</option>
                     @foreach ($events as $e)
-                        <option value="{{ $e }}" @selected(($filters['event'] ?? '') === $e)>{{ __(ucfirst($e ?? '')) }}</option>
+                        <option value="{{ $e }}" @selected(($filters['event'] ?? '') === $e)>{{ __(ucfirst(str_replace('_', ' ', $e ?? ''))) }}</option>
                     @endforeach
                 </select>
             </div>
@@ -30,7 +30,16 @@
                 <select id="user" name="user" class="select">
                     <option value="">{{ __('Everyone') }}</option>
                     @foreach ($users as $u)
-                        <option value="{{ $u->id }}" @selected((int) ($filters['user'] ?? 0) === $u->id)>{{ __($u->name) }}</option>
+                        <option value="{{ $u->id }}" @selected((int) ($filters['user'] ?? 0) === (int) $u->id)>{{ __($u->name) }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="field mb-0 min-w-[220px]">
+                <label for="application">{{ __('Application') }}</label>
+                <select id="application" name="application" class="select">
+                    <option value="">{{ __('All applications') }}</option>
+                    @foreach ($applications as $app)
+                        <option value="{{ $app->id }}" @selected((int) ($filters['application'] ?? 0) === (int) $app->id)>{{ $app->application_no }}</option>
                     @endforeach
                 </select>
             </div>
@@ -48,26 +57,67 @@
         <div class="table-wrap border-0 rounded-none">
             <table class="data">
                 <thead>
-                <tr><th>{{ __('When') }}</th><th>{{ __('Who') }}</th><th>{{ __('Event') }}</th><th>{{ __('Record') }}</th><th>{{ __('Detail') }}</th><th>IP</th></tr>
+                <tr>
+                    <th>{{ __('When') }}</th>
+                    <th>{{ __('Who') }}</th>
+                    <th>{{ __('Event') }}</th>
+                    <th>{{ __('Application') }}</th>
+                    <th>{{ __('Record') }}</th>
+                    <th>{{ __('Detail') }}</th>
+                    <th>IP</th>
+                </tr>
                 </thead>
                 <tbody>
                 @foreach ($logs as $log)
+                    @php
+                        $old = json_decode((string) $log->old_values, true);
+                        $new = json_decode((string) $log->new_values, true);
+                    @endphp
                     <tr>
-                        <td class="nowrap">{{ \Illuminate\Support\Carbon::parse($log->created_at)->translatedFormat('d-m-Y H:i') }}</td>
+                        <td class="nowrap">{{ \Illuminate\Support\Carbon::parse($log->when)->translatedFormat('d-m-Y H:i') }}</td>
                         <td>
-                            {{ $log->user_name ?? '—' }}
+                            {{ $log->user_name ? __($log->user_name) : __('System') }}
                             @if ($log->user_role)
                                 <div class="faint text-[.75rem]">
                                     {{ __(ucwords(strtolower(str_replace('_', ' ', $log->user_role)))) }}
                                 </div>
                             @endif
                         </td>
-                        <td><span class="badge badge-neutral">{{ __(ucfirst($log->event ?? '')) }}</span></td>
+                        <td><span class="badge badge-neutral">{{ __(ucfirst(str_replace('_', ' ', $log->event ?? ''))) }}</span></td>
                         <td class="text-[.8rem]">
-                            {{ $log->table_name ?? class_basename($log->auditable_type ?? '') }}
-                            @if ($log->auditable_id) #{{ $log->auditable_id }} @endif
+                            @if ($log->application_id && isset($applicationNumbers[$log->application_id]))
+                                <a href="{{ route('applications.show', $log->application_id) }}">{{ $applicationNumbers[$log->application_id] }}</a>
+                                <div><a class="faint text-[.75rem]" href="{{ route('admin.audit', ['application' => $log->application_id]) }}">{{ __('Logs of this entry') }}</a></div>
+                            @else
+                                —
+                            @endif
                         </td>
-                        <td class="text-[.82rem]">{{ $log->description }}</td>
+                        <td class="text-[.8rem]">{{ $log->record ?: '—' }}</td>
+                        <td class="text-[.82rem]">
+                            <div>{{ $log->description }}</div>
+                            @if (is_array($new) && $new !== [])
+                                <details class="mt-1">
+                                    <summary class="cursor-pointer">{{ __('View entered values') }}</summary>
+                                    @foreach ($new as $field => $value)
+                                        <div class="faint">
+                                            @if (is_array($value) && array_key_exists('new', $value))
+                                                {{ __(ucwords(str_replace('_', ' ', (string) $field))) }}:
+                                                <span class="line-through">{{ is_scalar($value['old'] ?? null) || ($value['old'] ?? null) === null ? ($value['old'] ?? '—') : json_encode($value['old']) }}</span>
+                                                &rarr; <strong>{{ is_scalar($value['new']) || $value['new'] === null ? ($value['new'] ?? '—') : json_encode($value['new']) }}</strong>
+                                            @elseif (is_array($value))
+                                                {{ __(ucwords(str_replace('_', ' ', (string) $field))) }}: {{ json_encode($value, JSON_UNESCAPED_UNICODE) }}
+                                            @else
+                                                {{ __(ucwords(str_replace('_', ' ', (string) $field))) }}:
+                                                @if (is_array($old) && array_key_exists($field, $old) && (string) $old[$field] !== (string) $value)
+                                                    <span class="line-through">{{ $old[$field] ?? '—' }}</span> &rarr;
+                                                @endif
+                                                <strong>{{ $value ?? '—' }}</strong>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                </details>
+                            @endif
+                        </td>
                         <td class="nowrap faint text-[.78rem]">{{ $log->ip_address }}</td>
                     </tr>
                 @endforeach

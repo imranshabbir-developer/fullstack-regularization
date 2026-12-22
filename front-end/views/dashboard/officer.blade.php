@@ -129,4 +129,6 @@
     </div>
 </div>
 
+@include('partials.dashboard-entry-logs')
+
 @endsection

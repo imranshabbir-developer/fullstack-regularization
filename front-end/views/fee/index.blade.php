@@ -10,7 +10,7 @@
 <div class="page-head">
     <h1>{{ __('Rs. :amount processing fee', ['amount' => number_format((float) $feeAmount, 0)]) }}</h1>
     <p class="lede">
-        {!! __('The applicant deposits the fee in favour of :payee, or pays through JazzCash / Easypaisa. Until Accounts confirms the deposit, the application stays <strong>pending</strong> and the department does not process it.', ['payee' => '<strong>'.e($payee).'</strong>']) !!}
+        {!! __('The applicant deposits the fee in favour of :payee, or pays through JazzCash / Easypaisa. Until the Deputy Administrator / District Officer confirms the deposit, the application stays <strong>pending</strong> and the department does not process it.', ['payee' => '<strong>'.e($payee).'</strong>']) !!}
     </p>
     <div class="inline-list mt-1">
         <a href="{{ route('applications.show', $application) }}" class="badge badge-neutral">&larr; {{ __('Case file') }}</a>
@@ -100,7 +100,7 @@
                                 <form method="POST" action="{{ route('fee.confirm', $p) }}" class="mt-2">
                                     @csrf
                                     <fieldset class="group">
-                                        <legend>{{ __('Accounts confirmation') }}</legend>
+                                        <legend>{{ __('Deposit confirmation') }}</legend>
                                         <div class="grid-2">
                                             <div class="field">
                                                 <label for="dec_{{ $p->id }}">{{ __('Decision') }}</label>
@@ -125,7 +125,7 @@
                                     </fieldset>
                                 </form>
                             @else
-                                <p class="hint">{{ __('Awaiting confirmation by Accounts.') }}</p>
+                                <p class="hint">{{ __('Awaiting confirmation by the Deputy Administrator / District Officer.') }}</p>
                             @endcan
                         @endif
 
@@ -158,7 +158,7 @@
                             @include('partials.icon', ['name' => 'cash']) {{ __('Record deposit') }}
                         </button>
                         <p class="hint mt-1">
-                            {!! __('Recording is not payment. The status changes to <strong>paid</strong> only when Accounts confirms the bank instrument or wallet payment.') !!}
+                            {!! __('Recording is not payment. The status changes to <strong>paid</strong> only when the Deputy Administrator / District Officer confirms the bank instrument or wallet payment.') !!}
                         </p>
                     </form>
                 </div>

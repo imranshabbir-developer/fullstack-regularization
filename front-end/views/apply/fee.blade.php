@@ -26,9 +26,9 @@
             <p class="mb-0">
                 {{ __('Payment status:') }} <strong>{{ __($application->payment_status ?? '') }}</strong>.
                 @if ($confirmed)
-                    {{ __('Accounts has confirmed your deposit and the department can now process your application.') }}
+                    {{ __('The Deputy Administrator / District Officer has confirmed your deposit and the department can now process your application.') }}
                 @elseif ($recorded)
-                    {{ __('Your deposit is recorded and stays PENDING until Accounts confirms it.') }}
+                    {{ __('Your deposit is recorded and stays PENDING until the Deputy Administrator / District Officer confirms it.') }}
                 @else
                     {{ __('No deposit is on file yet. Record the Rs. :amount deposit before you submit.', ['amount' => number_format((float) $feeAmount, 0)]) }}
                 @endif
@@ -51,7 +51,7 @@
                         <dt>{{ __('Status') }}</dt>
                         <dd>
                             <span class="badge badge-{{ $p->status === 'VERIFIED' ? 'good' : 'warn' }}">
-                                {{ $p->status === 'VERIFIED' ? __('Confirmed by Accounts') : __(ucfirst(strtolower($p->status))) }}
+                                {{ $p->status === 'VERIFIED' ? __('Confirmed') : __(ucfirst(strtolower($p->status))) }}
                             </span>
                         </dd>
                     </dl>
@@ -64,7 +64,7 @@
     @if (! $confirmed && ! $recorded && ! $canRecordFee)
         <div class="alert alert-info">
             @include('partials.icon', ['name' => 'info'])
-            <div><p class="mb-0">{{ __('The deposit is recorded by the applicant or the Dealing Assistant. You can still capture the biometric below.') }}</p></div>
+            <div><p class="mb-0">{{ __('The deposit is recorded by the applicant or the Deputy Administrator / District Officer. You can still capture the biometric below.') }}</p></div>
         </div>
     @endif
 
@@ -142,7 +142,7 @@
             @unless ($canSubmit)
                 <div class="alert alert-info">
                     @include('partials.icon', ['name' => 'info'])
-                    <div><p class="mb-0">{{ __('Only the applicant or the Dealing Assistant can submit the application.') }}</p></div>
+                    <div><p class="mb-0">{{ __('Only the applicant or the Deputy Administrator / District Officer can submit the application.') }}</p></div>
                 </div>
             @endunless
             @unless ($hasBiometric)

@@ -25,8 +25,8 @@
             ],
             __('My queues') => [
                 ['queue.requests',   __('Requests to call'), 'phone',      'applications.create|applications.scrutinise'],
-                // Accounts and the District Officer share this screen but come to
-                // it for different reasons, so it is named for whoever is looking.
+                // Scrutiny includes deposits waiting for confirmation by the
+                // Deputy Administrator / District Officer.
                 ['queue.scrutiny',
                     $u && $u->hasPermission('applications.scrutinise') ? __('Scrutiny') : __('Deposits to confirm'),
                     $u && $u->hasPermission('applications.scrutinise') ? 'doc-search' : 'cash',
@@ -36,6 +36,7 @@
                 ['queue.arrears',    __('Arrears'),         'cash',       'arrears.view'],
                 ['queue.litigation', __('Litigation'),      'gavel',      'litigation.view'],
                 ['queue.approvals',  __('Pending approval'),'check',      'approvals.administrator'],
+                ['amendments.index', __('Amendment requests'), 'cog',     'approvals.chairman'],
             ],
             __('Reports') => [
                 ['reports.glimpse',   __('At a glance'),       'chart', 'reports.executive'],
@@ -46,11 +47,32 @@
                 ['admin.users',    __('Users & roles'),      'users',  'users.manage'],
                 ['admin.masters',  __('Reference data'),     'map',    'masters.manage'],
                 ['admin.settings', __('Statutory settings'), 'cog',    'settings.manage'],
-                ['admin.audit',    __('Audit log'),          'shield', 'audit.view'],
+                ['admin.audit',    __('Entry logs'),         'shield', 'audit.view'],
             ],
         ];
 
+    // Amendment approval belongs to the Chairman alone.
+    if ($u && ! $u->hasRole('CHAIRMAN')) {
+        $groups[__('My queues')] = array_values(array_filter(
+            $groups[__('My queues')] ?? [],
+            fn ($item) => $item[0] !== 'amendments.index',
+        ));
+    }
+
+    if ($u && ! $u->hasRole('CHAIRMAN', 'SYSTEM_ADMIN')) {
+        $groups[__('Administration')] = array_values(array_filter(
+            $groups[__('Administration')] ?? [],
+            fn ($item) => $item[0] !== 'admin.audit',
+        ));
+    }
+
     $badges = [];
+    if ($u && $u->hasRole('CHAIRMAN') && \Illuminate\Support\Facades\Schema::hasTable('amendment_requests')) {
+        $pendingAmendments = \Illuminate\Support\Facades\DB::table('amendment_requests')->where('status', 'PENDING')->count();
+        if ($pendingAmendments > 0) {
+            $badges['amendments.index'] = $pendingAmendments;
+        }
+    }
     if ($u && ! $isApplicant && $u->hasAnyPermission('applications.create', 'applications.scrutinise')) {
         $waiting = \App\Models\IntakeRequest::query()->visibleTo($u)
             ->where('status', \App\Models\IntakeRequest::NEW)->count();

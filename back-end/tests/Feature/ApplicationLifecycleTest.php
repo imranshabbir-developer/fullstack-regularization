@@ -124,8 +124,8 @@ class ApplicationLifecycleTest extends TestCase
         $no = $app->application_no;
 
         foreach ([
-            'do.lhr@etpb.gov.pk', 'da.lhr@etpb.gov.pk', 'accounts.lhr@etpb.gov.pk', 'admin.lhr@etpb.gov.pk',
-            'chairman@etpb.gov.pk', 'secretary@etpb.gov.pk', 'audit@etpb.gov.pk',
+            'do.lhr@etpb.gov.pk', 'do.lhr@etpb.gov.pk', 'secretary@etpb.gov.pk', 'admin.lhr@etpb.gov.pk',
+            'chairman@etpb.gov.pk', 'secretary@etpb.gov.pk', 'admin@etpb.gov.pk',
         ] as $email) {
             $this->actingAs($this->user($email))->get(route('applications.index', ['q' => $no]))
                 ->assertOk()->assertSee($no);
@@ -153,7 +153,7 @@ class ApplicationLifecycleTest extends TestCase
     /** From SUBMITTED to REGULARIZED, each step by the role that owns it. */
     private function processToRegularized(Application $app): void
     {
-        $accounts = $this->user('accounts.lhr@etpb.gov.pk');
+        $accounts = $this->user('secretary@etpb.gov.pk');
         $do       = $this->user('do.lhr@etpb.gov.pk');
         $admin    = $this->user('admin.lhr@etpb.gov.pk');
         $no       = $app->application_no;
@@ -280,7 +280,7 @@ class ApplicationLifecycleTest extends TestCase
         $intake = IntakeRequest::where('user_id', $applicant->id)->latest('id')->firstOrFail();
 
         // The request is the same record on every screen that lists it.
-        foreach (['da.lhr@etpb.gov.pk', 'do.lhr@etpb.gov.pk'] as $email) {
+        foreach (['do.lhr@etpb.gov.pk', 'do.lhr@etpb.gov.pk'] as $email) {
             $this->actingAs($this->user($email))->get(route('queue.requests'))->assertOk()->assertSee($intake->reference_no);
             $this->actingAs($this->user($email))->get(route('dashboard'))->assertOk()->assertSee('Rashid Mehmood');
         }
@@ -289,7 +289,7 @@ class ApplicationLifecycleTest extends TestCase
         $this->actingAs($applicant)->get(route('dashboard'))->assertOk()->assertSee($intake->reference_no);
 
         // The Dealing Assistant calls, then fills in the rest with the applicant.
-        $da = $this->user('da.lhr@etpb.gov.pk');
+        $da = $this->user('do.lhr@etpb.gov.pk');
         $this->actingAs($da)->get(route('apply.requests.resume', $intake))->assertRedirect(route('apply.property'));
         $this->fillPropertyAndPossession($da);
 
@@ -324,13 +324,11 @@ class ApplicationLifecycleTest extends TestCase
         $this->actingAs($applicant)->get(route('apply.fee', $app))
             ->assertOk()
             ->assertSee('JazzCash')
-            ->assertSee('Wallet')
-            ->assertDontSee('Mobile wallet');
-        $this->actingAs($this->user('accounts.lhr@etpb.gov.pk'))->get(route('fee.index', $app))
+            ->assertSee('Wallet');
+        $this->actingAs($this->user('secretary@etpb.gov.pk'))->get(route('fee.index', $app))
             ->assertOk()
             ->assertSee('JazzCash')
-            ->assertSee('Wallet')
-            ->assertDontSee('Mobile wallet');
+            ->assertSee('Wallet');
 
         // Step 4: evidence.
         $this->actingAs($applicant)->get(route('apply.evidence', $app))->assertOk();

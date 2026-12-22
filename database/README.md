@@ -5,7 +5,8 @@ artefacts**, not the source of truth.
 
 | File | Contents |
 |---|---|
-| `schema.sql` | Full DDL for all 62 tables, dumped from `etpb_regularization`. |
+| `schema.sql` | Full DDL for all 64 tables, dumped from `etpb_regularization`, including `amendment_requests`. |
+| `snapshot/` | Latest records, accounts, amendment requests and entry logs, loaded by `setup-laptop.bat`. |
 | `seed-reference-data.sql` | Geography, RBAC, statutory settings, document types, rate sources and unit conversion factors. |
 
 ## The source of truth is the migrations
@@ -44,6 +45,7 @@ mysqldump -h 127.0.0.1 -u root -p --no-data --skip-comments --routines \
 | 10 | `create_occupant_litigation_tables` | competing occupant offers, litigation register |
 | 11 | `create_approval_outcome_tables` | approvals, nominees, tenancy agreements, orders |
 | 12 | `create_enforcement_system_tables` | penalties, ejectment, audit log, notifications, report snapshots |
+| — | `update_roles_and_add_amendment_requests` | amendment requests, application link on entry logs, current role hierarchy |
 
 Laravel's own `users`, `cache` and `jobs` migrations run first.
 

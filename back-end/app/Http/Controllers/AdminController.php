@@ -50,13 +50,14 @@ class AdminController extends Controller
             })
             ->when($request->filled('role'), fn ($q) => $q->whereHas('roles',
                 fn ($r) => $r->where('code', $request->string('role'))))
+            ->whereDoesntHave('roles', fn ($r) => $r->where('is_active', false))
             ->orderBy('name')
             ->paginate(10)
             ->withQueryString();
 
         return view('admin.users', [
             'users'     => $users,
-            'roles'     => Role::orderBy('hierarchy_level')->get(),
+            'roles'     => Role::where('is_active', true)->orderBy('hierarchy_level')->get(),
             'districts' => District::orderBy('name')->get(['id', 'name']),
             'offices'   => Office::orderBy('name')->get(['id', 'name']),
             'filters'   => $request->only('q', 'role'),
@@ -71,7 +72,7 @@ class AdminController extends Controller
             'cnic'        => ['nullable', 'digits:13', 'unique:users,cnic'],
             'designation' => ['nullable', 'string', 'max:120'],
             'contact'     => ['nullable', 'string', 'max:20'],
-            'role_id'     => ['required', 'integer', 'exists:roles,id'],
+            'role_id'     => ['required', 'integer', \Illuminate\Validation\Rule::exists('roles', 'id')->where('is_active', true)],
             'district_id' => ['nullable', 'integer', 'exists:districts,id'],
             'office_id'   => ['nullable', 'integer', 'exists:offices,id'],
         ]);
@@ -130,6 +131,9 @@ class AdminController extends Controller
                 break;
 
             case 'ACTIVATE':
+                if ($user->roles()->where('is_active', false)->exists() && ! $user->roles()->where('is_active', true)->exists()) {
+                    return back()->with('error', __('This role has been retired and the account cannot be activated.'));
+                }
                 $user->forceFill([
                     'status'             => 'ACTIVE',
                     'locked_until'       => null,

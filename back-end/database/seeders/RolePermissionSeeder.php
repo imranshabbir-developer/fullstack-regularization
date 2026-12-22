@@ -77,7 +77,8 @@ class RolePermissionSeeder extends Seeder
             ['approvals.administrator', 'Approve regularization as Administrator'],
             ['approvals.chairman', 'Exercise Chairman powers'],
             ['approvals.remand', 'Remand an application'],
-            ['records.correct', 'Correct wrong entries / modify records (Chairman only)'],
+            ['records.correct', 'Correct records at any time (Chairman)'],
+            ['records.amend', 'Amend saved entries within 3 working days, or request the Chairman after that'],
         ],
         'outcome' => [
             ['nominees.manage', 'Record the nomination form and legal heirs'],
@@ -130,6 +131,25 @@ class RolePermissionSeeder extends Seeder
 
         $all = array_keys($permissionIds);
 
+        $processing = [
+            'applications.view_all', 'applications.create', 'applications.update', 'applications.submit',
+            'applications.scrutinise', 'applications.return_deficient', 'applications.reject_ineligible',
+            'applications.assign',
+            'documents.upload', 'documents.view', 'documents.download', 'documents.verify', 'documents.waive',
+            'fee.record', 'fee.verify', 'fee.view',
+            'assessment.view', 'assessment.propose', 'assessment.rate_inputs', 'assessment.fix_rent',
+            'assessment.extend_sla', 'assessment.reassess',
+            'notices.issue', 'notices.view', 'objections.record', 'objections.decide',
+            'hearings.schedule', 'hearings.record',
+            'arrears.view', 'arrears.generate', 'arrears.receipt', 'arrears.instalments', 'arrears.remit',
+            'litigation.view', 'litigation.manage',
+            'approvals.do_decision', 'approvals.administrator', 'approvals.remand',
+            'nominees.manage', 'agreements.execute', 'orders.issue',
+            'penalties.impose', 'ejectment.initiate', 'tenancy.cancel',
+            'reports.deep', 'reports.executive', 'reports.registers', 'reports.export',
+            'records.amend',
+        ];
+
         $roles = [
             [
                 'code' => 'SYSTEM_ADMIN', 'name' => 'System Administrator', 'level' => 1,
@@ -138,57 +158,28 @@ class RolePermissionSeeder extends Seeder
             ],
             [
                 'code' => 'CHAIRMAN', 'name' => 'Chairman, ETPB', 'level' => 10,
-                'desc' => 'Sole authority for corrections / wrong-entry fixes / modifications. '
-                    . 'Also extends SLA, remits rent under Clause 12, and cancels fraudulent tenancy.',
-                'perms' => [
-                    'applications.view_all', 'applications.update', 'documents.view', 'documents.download',
-                    'documents.upload', 'fee.view', 'assessment.view', 'assessment.extend_sla',
-                    'notices.view', 'arrears.view', 'arrears.remit', 'litigation.view',
-                    'approvals.chairman', 'approvals.remand', 'tenancy.cancel', 'records.correct',
-                    'reports.deep', 'reports.executive', 'reports.registers',
-                    'reports.export', 'audit.view',
-                ],
+                'desc' => 'Super authority over every application. Can amend records at any time and approves amendments requested after the 3-working-day window.',
+                'perms' => array_merge($processing, [
+                    'approvals.chairman', 'records.correct', 'audit.view',
+                ]),
             ],
             [
                 'code' => 'SECRETARY', 'name' => 'Secretary to the Board', 'level' => 15,
-                'desc' => 'Board Secretariat — view-only. Cannot alter or make any entry. '
-                    . 'Consolidated reporting for the Chairman and senior government.',
-                'perms' => [
-                    'applications.view_all', 'documents.view', 'documents.download', 'fee.view',
-                    'assessment.view', 'notices.view', 'arrears.view', 'litigation.view',
-                    'reports.deep', 'reports.executive', 'reports.registers', 'reports.export',
-                    'audit.view',
-                ],
+                'desc' => 'Supervises applications and can check and complete the process on behalf of the Deputy Administrator / District Officer.',
+                'perms' => $processing,
             ],
             [
                 'code' => 'ADMINISTRATOR', 'name' => 'Administrator', 'level' => 20,
-                'desc' => 'Approves regularization; may upload missing documents for applicants '
-                    . 'and call for the record of any assessment.',
-                'perms' => [
-                    'applications.view_all', 'applications.assign', 'applications.update',
-                    'documents.view', 'documents.download', 'documents.upload',
-                    'fee.view', 'assessment.view', 'notices.view',
-                    'objections.decide', 'hearings.schedule', 'hearings.record', 'arrears.view',
-                    'litigation.view', 'approvals.administrator', 'approvals.remand',
-                    'reports.deep', 'reports.executive', 'reports.registers', 'reports.export',
-                ],
+                'desc' => 'Supervises applications and can check and complete the process on behalf of the Deputy Administrator / District Officer.',
+                'perms' => $processing,
             ],
             [
-                'code' => 'DISTRICT_OFFICER', 'name' => 'District Officer', 'level' => 40,
-                'desc' => 'Deputy or Assistant Administrator in charge of a district office '
-                    . '(Clause 2(i)(f)). Assesses and fixes rent; may upload missing applicant documents.',
-                'perms' => [
-                    'applications.view_district', 'applications.scrutinise', 'applications.update',
-                    'applications.return_deficient', 'applications.reject_ineligible',
-                    'documents.view', 'documents.download', 'documents.upload', 'documents.verify', 'documents.waive',
-                    'fee.view', 'assessment.view', 'assessment.propose', 'assessment.rate_inputs',
-                    'assessment.fix_rent', 'assessment.reassess', 'notices.issue', 'notices.view',
-                    'objections.record', 'objections.decide', 'hearings.schedule', 'hearings.record',
-                    'arrears.view', 'arrears.generate', 'arrears.instalments', 'litigation.view',
-                    'litigation.manage', 'approvals.do_decision', 'nominees.manage',
-                    'agreements.execute', 'orders.issue', 'penalties.impose', 'ejectment.initiate',
-                    'reports.deep', 'reports.registers', 'reports.export',
-                ],
+                'code' => 'DISTRICT_OFFICER', 'name' => 'Deputy Administrator / District Officer', 'level' => 40,
+                'desc' => 'Receives applications submitted by applicants, checks them, and completes the remaining process.',
+                'perms' => array_merge(
+                    array_values(array_diff($processing, ['applications.view_all'])),
+                    ['applications.view_district'],
+                ),
             ],
             [
                 'code' => 'DEALING_ASSISTANT', 'name' => 'Dealing Assistant', 'level' => 60,
@@ -240,6 +231,7 @@ class RolePermissionSeeder extends Seeder
                     'applications.view_own', 'applications.create', 'applications.update',
                     'applications.submit', 'documents.upload', 'documents.view',
                     'documents.download', 'fee.record', 'fee.view', 'arrears.view',
+                    'records.amend',
                 ],
             ],
         ];
@@ -251,10 +243,14 @@ class RolePermissionSeeder extends Seeder
                 'description'     => $r['desc'],
                 'hierarchy_level' => $r['level'],
                 'is_system'       => true,
-                'is_active'       => true,
+                'is_active'       => ! in_array($r['code'], ['DEALING_ASSISTANT', 'ACCOUNTS_OFFICER', 'LEGAL_OFFICER', 'AUDITOR'], true),
                 'created_at'      => now(),
                 'updated_at'      => now(),
             ]);
+
+            if (in_array($r['code'], ['DEALING_ASSISTANT', 'ACCOUNTS_OFFICER', 'LEGAL_OFFICER', 'AUDITOR'], true)) {
+                continue;
+            }
 
             foreach ($r['perms'] as $code) {
                 if (! isset($permissionIds[$code])) {

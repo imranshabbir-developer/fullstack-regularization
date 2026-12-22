@@ -41,9 +41,10 @@ class DashboardController extends Controller
         // Chairman / Secretary / Auditor see performance first. The Administrator
         // also holds reports.executive, but their first job is the approval queue,
         // so they land on the officer work screen like the District Officer.
-        if ($user->hasPermission('reports.executive')
-            && ! $user->hasPermission('applications.scrutinise')
-            && ! $user->hasPermission('approvals.administrator')) {
+        if ($user->hasRole('CHAIRMAN')
+            || ($user->hasPermission('reports.executive')
+                && ! $user->hasPermission('applications.scrutinise')
+                && ! $user->hasPermission('approvals.administrator'))) {
             return $this->executiveHome($request);
         }
 
@@ -90,7 +91,7 @@ class DashboardController extends Controller
                     'title' => __('Your Rs. :amount deposit is not confirmed', [
                         'amount' => number_format((float) $this->settings->decimal('processing_fee', '5000.00'), 0),
                     ]),
-                    'body'  => __('Nothing moves until Accounts confirms it with the bank.'),
+                    'body'  => __('Nothing moves until the Deputy Administrator / District Officer confirms it with the bank.'),
                     'cta'   => __('Deposit'),
                     'route' => route('fee.index', $app),
                 ];
