@@ -75,7 +75,6 @@ class Property extends Model
     public function usageLabel(): string
     {
         return match ($this->usage_type) {
-            'OPEN_PLOT'                  => __('Open Plot'),
             'RESIDENTIAL'                => __('Residential'),
             'COMMERCIAL'                 => __('Commercial'),
             'RESIDENTIAL_CUM_COMMERCIAL' => __('Residential-cum-commercial'),
@@ -86,7 +85,6 @@ class Property extends Model
     public function typeLabel(): string
     {
         return match ($this->property_type) {
-            'OPEN_PLOT'                  => __('Open Plot'),
             'RESIDENTIAL'                => __('Residential'),
             'COMMERCIAL'                 => __('Commercial'),
             'RESIDENTIAL_CUM_COMMERCIAL' => __('Residential-cum-commercial'),

@@ -206,7 +206,7 @@ System saves particulars to the applicant profile (offered back on later visits)
 | Field on screen | What to enter |
 |---|---|
 | When did your possession begin? | Date ≤ today |
-| How did you come to hold it? | Self / Inherited / Purchased / Allotted / Other |
+| How did you come to hold it? | Self / Inherited / Purchased / Other |
 | Tell us briefly how it happened | Optional narrative |
 | Date of judgment / Court & case | If relying on court order |
 | Declaration checkbox | **Must be accepted** |
@@ -262,8 +262,8 @@ Buttons:
 **Button:** **Continue**
 
 1. **Other occupants on the property?**  
-   - No, only me  
-   - Yes → name, CNIC, portion, rent offered  
+   - Form was filled for myself
+   - Form was filled on behalf of the applicant → name, CNIC, portion, rent offered  
 2. **Any court case?**  
    - No  
    - Yes → court name, case no., type, stay / direction flags  

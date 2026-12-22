@@ -230,14 +230,20 @@
                             <dt>{{ __('Khasra / Survey No.') }}</dt><dd>{{ $p->khasra_no }}</dd>
                         @endif
                         @if ($p?->survey_no)
-                            <dt>{{ __('Survey No.') }}</dt><dd>{{ $p->survey_no }}</dd>
+                            <dt>{{ __('Property Number') }}</dt><dd>{{ $p->survey_no }}</dd>
+                        @endif
+                        @if ($p?->street_no)
+                            <dt>{{ __('Street No.') }}</dt><dd>{{ $p->street_no }}</dd>
+                        @endif
+                        @if ($p?->block_no)
+                            <dt>{{ __('Block No.') }}</dt><dd>{{ $p->block_no }}</dd>
                         @endif
                         @if ($p?->number_of_floors)
                             <dt>{{ __('Number of floors') }}</dt><dd>{{ $p->number_of_floors }}</dd>
                         @endif
                         @if (! empty($p?->floor_wise_covered_area))
                             <dt>{{ __('Floor-wise covered') }}</dt>
-                            <dd class="num">{{ collect($p->floor_wise_covered_area)->filter()->implode(' / ') }} {{ __('sqft') }}</dd>
+                            <dd class="num">{{ collect($p->floor_wise_covered_area)->map(fn ($v, $i) => ($v === null || $v === '') ? null : __('Floor :n', ['n' => $i + 1]).': '.$v)->filter()->implode(' / ') }} {{ __('sqft') }}</dd>
                         @endif
                         @if ($p?->primaryGeoTag)
                             <dt>{{ __('Geo coordinates') }}</dt>

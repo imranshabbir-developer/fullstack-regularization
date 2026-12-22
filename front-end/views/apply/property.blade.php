@@ -8,7 +8,6 @@
 @php
     $pr = $draft['property'] ?? [];
     $typeOptions = [
-        'OPEN_PLOT' => __('Open Plot'),
         'RESIDENTIAL' => __('Residential'),
         'COMMERCIAL' => __('Commercial'),
         'RESIDENTIAL_CUM_COMMERCIAL' => __('Residential-cum-commercial'),
@@ -95,7 +94,8 @@
                     <button type="button" class="btn btn-outline btn-sm" id="geoBtn">
                         @include('partials.icon', ['name' => 'map']) {{ __('Use my current location') }}
                     </button>
-                    <span id="geoMsg" class="hint ms-2"></span>
+                    <input type="hidden" id="geo_source" name="geo_source" value="{{ old('geo_source', $pr['geo_source'] ?? 'MANUAL') }}">
+                    <span id="geoMsg" class="hint ms-2" role="status" aria-live="polite"></span>
                 </fieldset>
             </div>
         </div>
@@ -235,6 +235,7 @@
                         <label for="total_area_sqft">{{ __('Total Area (sqft)') }}</label>
                         <input type="text" id="total_area_sqft" name="total_area_sqft" class="input"
                                value="{{ old('total_area_sqft', $pr['total_area_sqft'] ?? '') }}" inputmode="decimal">
+                        <p class="hint">{{ __('Filled in automatically from the area entered above. You can also type it yourself.') }}</p>
                     </div>
                     <div class="field">
                         <label for="covered_area_sqft">{{ __('Covered Area (sqft)') }}</label>
@@ -257,14 +258,22 @@
                     </div>
                     <div class="field">
                         <label>{{ __('Floor-wise covered area (sqft)') }}</label>
-                        <div class="grid-2" id="floorWiseFields">
-                            @for ($i = 1; $i <= 4; $i++)
+                        @php
+                            $floorCount = (int) old('number_of_floors', $pr['number_of_floors'] ?? 0);
+                            $floorCount = max(0, min(100, $floorCount));
+                            $floorValues = old('floor_wise_covered_area', $pr['floor_wise_covered_area'] ?? []);
+                            $floorValues = is_array($floorValues) ? array_values($floorValues) : [];
+                        @endphp
+                        <div class="grid-2" id="floorWiseFields" data-placeholder="{{ __('Floor :n') }}">
+                            @for ($i = 1; $i <= $floorCount; $i++)
                                 <input type="text" name="floor_wise_covered_area[]" class="input"
                                        placeholder="{{ __('Floor :n', ['n' => $i]) }}"
-                                       value="{{ old('floor_wise_covered_area.'.($i-1), $pr['floor_wise_covered_area'][$i-1] ?? '') }}"
+                                       aria-label="{{ __('Floor :n', ['n' => $i]) }}"
+                                       value="{{ $floorValues[$i - 1] ?? '' }}"
                                        inputmode="decimal">
                             @endfor
                         </div>
+                        <p class="hint" id="floorWiseHint" @if ($floorCount > 0) hidden @endif>{{ __('Enter the number of floors to add one covered-area field for each floor.') }}</p>
                     </div>
                 </div>
             </div>
@@ -290,9 +299,19 @@
                                value="{{ old('khasra_no', $pr['khasra_no'] ?? '') }}" maxlength="40">
                     </div>
                     <div class="field">
-                        <label for="survey_no">{{ __('Survey No. (if separate)') }}</label>
+                        <label for="survey_no">{{ __('Property Number') }}</label>
                         <input type="text" id="survey_no" name="survey_no" class="input"
                                value="{{ old('survey_no', $pr['survey_no'] ?? '') }}" maxlength="60">
+                    </div>
+                    <div class="field">
+                        <label for="street_no">{{ __('Street No.') }}</label>
+                        <input type="text" id="street_no" name="street_no" class="input"
+                               value="{{ old('street_no', $pr['street_no'] ?? '') }}" maxlength="60">
+                    </div>
+                    <div class="field">
+                        <label for="block_no">{{ __('Block No.') }}</label>
+                        <input type="text" id="block_no" name="block_no" class="input"
+                               value="{{ old('block_no', $pr['block_no'] ?? '') }}" maxlength="60">
                     </div>
                 </div>
             </div>
@@ -321,9 +340,13 @@
         tehsilCount:         @json(__(':count tehsil(s) in this district.')),
         noTehsils:           @json(__('No tehsil list loaded for this district yet — you can leave this blank.')),
         tehsilsFailed:       @json(__('Could not load tehsils.')),
-        locating:            @json(__('Finding your location…')),
+        locating:            @json(__('Finding your location… Please allow location access if your browser asks.')),
         located:             @json(__('Location filled in.')),
         locateFailed:        @json(__('Could not get your location. You can type it in instead.')),
+        locateDenied:        @json(__('Location access was not allowed. Allow location for this site in your browser settings, then try again, or type the coordinates.')),
+        locateUnavailable:   @json(__('Your current location is unavailable. Check that location services are turned on for this device, then try again, or type the coordinates.')),
+        locateTimeout:       @json(__('Finding your location took too long. Try again, or type the coordinates.')),
+        locateInsecure:      @json(__('Location can only be read on a secure connection (HTTPS, or localhost). Open the site over HTTPS, or type the coordinates.')),
         noGeo:               @json(__('Your browser cannot provide a location.'))
     };
 
@@ -345,6 +368,36 @@
     var token    = document.querySelector('meta[name="csrf-token"]').content;
     var url      = @json(route('tools.area-preview'));
     var timer;
+    var requestNo = 0;
+    var totalInput = document.getElementById('total_area_sqft');
+    var totalManual = !!(totalInput && totalInput.value.trim() !== '');
+    var lastAutoTotal = '';
+
+    function formatSqft(value) {
+        var n = Number(value);
+        if (!isFinite(n)) return '';
+        return String(Math.round(n * 10000) / 10000);
+    }
+
+    function applyAutoTotal(sqft) {
+        if (!totalInput) return;
+        var next = formatSqft(sqft);
+        if (next === '') return;
+        if (totalManual && totalInput.value.trim() !== '' && totalInput.value.trim() !== lastAutoTotal) return;
+        totalInput.value = next;
+        lastAutoTotal = next;
+        totalManual = false;
+    }
+
+    if (totalInput) {
+        totalInput.addEventListener('input', function () {
+            totalManual = totalInput.value.trim() !== '';
+            if (!totalManual && lastAutoTotal !== '') {
+                totalInput.value = lastAutoTotal;
+                totalManual = false;
+            }
+        });
+    }
 
     function sync() {
         if (!mode || !single || !compound) return;
@@ -374,8 +427,17 @@
         clearTimeout(timer);
         if (!preview || !profile) return;
         var comp = components();
-        if (!comp) { preview.hidden = true; return; }
+        if (!comp) {
+            preview.hidden = true;
+            requestNo++;
+            if (totalInput && !totalManual) {
+                totalInput.value = '';
+                lastAutoTotal = '';
+            }
+            return;
+        }
 
+        var thisRequest = ++requestNo;
         timer = setTimeout(function () {
             fetch(url, {
                 method: 'POST',
@@ -384,13 +446,19 @@
             })
             .then(function (r) { return r.json(); })
             .then(function (d) {
+                if (thisRequest !== requestNo) return;
                 if (!d.ok) { preview.hidden = true; return; }
                 total.textContent = T.sqft.replace(':sqft', d.sqft_human);
                 cLabel.textContent = d.compound + '  ·  ' + d.profile;
                 trace.textContent = d.trace.map(function (t) { return t.expression; }).join('   +   ');
                 preview.hidden = false;
+                if (totalInput && totalManual && lastAutoTotal === '' && Number(totalInput.value) === Number(d.sqft)) {
+                    totalManual = false;
+                    lastAutoTotal = formatSqft(d.sqft);
+                }
+                applyAutoTotal(d.sqft);
             })
-            .catch(function () { preview.hidden = true; });
+            .catch(function () { if (thisRequest === requestNo) preview.hidden = true; });
         }, 300);
     }
 
@@ -462,22 +530,100 @@
     }
     if (tehsilSel) tehsilSel.addEventListener('change', loadMouzas);
 
+    var floorCountInput = document.getElementById('number_of_floors');
+    var floorFields = document.getElementById('floorWiseFields');
+    var floorHint = document.getElementById('floorWiseHint');
+
+    function renderFloors() {
+        if (!floorCountInput || !floorFields) return;
+        var raw = floorCountInput.value.trim();
+        var count = raw === '' ? 0 : parseInt(raw, 10);
+        if (!isFinite(count) || count < 0) count = 0;
+        if (count > 100) count = 100;
+
+        var previous = Array.prototype.map.call(
+            floorFields.querySelectorAll('input[name="floor_wise_covered_area[]"]'),
+            function (input) { return input.value; }
+        );
+        var template = floorFields.getAttribute('data-placeholder') || 'Floor :n';
+
+        floorFields.innerHTML = '';
+        for (var i = 1; i <= count; i++) {
+            var input = document.createElement('input');
+            input.type = 'text';
+            input.name = 'floor_wise_covered_area[]';
+            input.className = 'input';
+            input.inputMode = 'decimal';
+            input.placeholder = template.replace(':n', String(i));
+            input.setAttribute('aria-label', input.placeholder);
+            input.value = previous[i - 1] !== undefined ? previous[i - 1] : '';
+            floorFields.appendChild(input);
+        }
+        if (floorHint) floorHint.hidden = count > 0;
+    }
+
+    if (floorCountInput) {
+        floorCountInput.addEventListener('input', renderFloors);
+        floorCountInput.addEventListener('change', renderFloors);
+    }
+
     var geoBtn = document.getElementById('geoBtn');
     var geoMsg = document.getElementById('geoMsg');
+    var geoSource = document.getElementById('geo_source');
+    var latitude = document.getElementById('latitude');
+    var longitude = document.getElementById('longitude');
+
+    function markManualLocation() {
+        if (geoSource) geoSource.value = 'MANUAL';
+    }
+    if (latitude) latitude.addEventListener('input', markManualLocation);
+    if (longitude) longitude.addEventListener('input', markManualLocation);
+
+    function locationErrorMessage(error) {
+        if (!error) return T.locateFailed;
+        if (error.code === 1) return T.locateDenied;
+        if (error.code === 2) return T.locateUnavailable;
+        if (error.code === 3) return T.locateTimeout;
+        return T.locateFailed;
+    }
+
+    function fillLocation(pos) {
+        latitude.value = pos.coords.latitude.toFixed(7);
+        longitude.value = pos.coords.longitude.toFixed(7);
+        if (geoSource) {
+            geoSource.value = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? 'MOBILE' : 'GPS_DEVICE';
+        }
+        var accuracy = pos.coords.accuracy ? ' (±' + Math.round(pos.coords.accuracy) + ' m)' : '';
+        geoMsg.textContent = T.located + accuracy;
+        geoBtn.disabled = false;
+    }
+
     if (geoBtn && navigator.geolocation) {
         geoBtn.addEventListener('click', function () {
+            if (window.isSecureContext === false) {
+                geoMsg.textContent = T.locateInsecure;
+                return;
+            }
+            geoBtn.disabled = true;
             geoMsg.textContent = T.locating;
-            navigator.geolocation.getCurrentPosition(function (pos) {
-                document.getElementById('latitude').value = pos.coords.latitude.toFixed(7);
-                document.getElementById('longitude').value = pos.coords.longitude.toFixed(7);
-                geoMsg.textContent = T.located;
-            }, function () {
-                geoMsg.textContent = T.locateFailed;
-            }, { enableHighAccuracy: true, timeout: 10000 });
+
+            navigator.geolocation.getCurrentPosition(fillLocation, function (error) {
+                // High-accuracy GPS can time out on a laptop. Ask again using the
+                // network or Wi-Fi position before giving up.
+                if (error && (error.code === 2 || error.code === 3)) {
+                    navigator.geolocation.getCurrentPosition(fillLocation, function (retryError) {
+                        geoMsg.textContent = locationErrorMessage(retryError);
+                        geoBtn.disabled = false;
+                    }, { enableHighAccuracy: false, timeout: 20000, maximumAge: 0 });
+                    return;
+                }
+                geoMsg.textContent = locationErrorMessage(error);
+                geoBtn.disabled = false;
+            }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
         });
     } else if (geoBtn) {
         geoBtn.disabled = true;
-        if (geoMsg) geoMsg.textContent = T.noGeo;
+        if (geoMsg) geoMsg.textContent = window.isSecureContext === false ? T.locateInsecure : T.noGeo;
     }
 
     sync();

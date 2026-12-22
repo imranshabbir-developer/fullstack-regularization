@@ -96,6 +96,15 @@
             <dt>{{ __('Province') }}</dt><dd>{{ __($p?->province?->name ?? '') }}</dd>
             <dt>{{ __('Khewat / Khatooni / Khasra') }}</dt>
             <dd>{{ $p?->khewat_no ?: '—' }} / {{ $p?->khatooni_no ?: '—' }} / {{ $p?->khasra_no ?: '—' }}</dd>
+            @if ($p?->survey_no)
+                <dt>{{ __('Property Number') }}</dt><dd>{{ $p->survey_no }}</dd>
+            @endif
+            @if ($p?->street_no)
+                <dt>{{ __('Street No.') }}</dt><dd>{{ $p->street_no }}</dd>
+            @endif
+            @if ($p?->block_no)
+                <dt>{{ __('Block No.') }}</dt><dd>{{ $p->block_no }}</dd>
+            @endif
         </dl>
     </div>
 </div>

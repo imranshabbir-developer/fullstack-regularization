@@ -10,7 +10,6 @@
     $pr = $application->property;
     $po = $application->possession;
     $typeLabels = [
-        'OPEN_PLOT' => __('Open Plot'),
         'RESIDENTIAL' => __('Residential'),
         'COMMERCIAL' => __('Commercial'),
         'RESIDENTIAL_CUM_COMMERCIAL' => __('Residential-cum-commercial'),
@@ -23,7 +22,8 @@
         'property_no' => __('Property no.'), 'sub_unit_no' => __('Sub-unit no.'), 'property_type' => __('Property type'),
         'usage_type' => __('Usage'), 'address' => __('Property address'), 'city' => __('City or town'),
         'khewat_no' => __('Khewat no.'), 'khatooni_no' => __('Khatooni no.'), 'khasra_no' => __('Khasra / Survey No.'),
-        'survey_no' => __('Survey No.'), 'number_of_floors' => __('Number of floors'),
+        'survey_no' => __('Property Number'), 'street_no' => __('Street No.'), 'block_no' => __('Block No.'),
+        'number_of_floors' => __('Number of floors'),
         'possession_description' => __('How possession began'), 'court_name' => __('Name of Court'),
         'judicial_reference' => __('Case reference'), 'judgment_gist' => __('Gist of Decision'),
     ];
@@ -131,7 +131,7 @@
             <div class="card">
                 <div class="card-body">
                     <div class="grid-2">
-                        @foreach (['property_no' => 60, 'sub_unit_no' => 60, 'city' => 120, 'khewat_no' => 40, 'khatooni_no' => 40, 'khasra_no' => 40, 'survey_no' => 60] as $f => $max)
+                        @foreach (['property_no' => 60, 'sub_unit_no' => 60, 'city' => 120, 'khewat_no' => 40, 'khatooni_no' => 40, 'khasra_no' => 40, 'survey_no' => 60, 'street_no' => 60, 'block_no' => 60] as $f => $max)
                             <div class="field">
                                 <label for="pr_{{ $f }}">{{ $fieldLabels[$f] }}</label>
                                 <input type="text" id="pr_{{ $f }}" name="property[{{ $f }}]" maxlength="{{ $max }}"

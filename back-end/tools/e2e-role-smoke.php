@@ -227,7 +227,7 @@ $checks = [
         ->where('pa.is_current', true)->whereNull('a.deleted_at')->count()
         === DB::table('applications')->whereNull('deleted_at')->count(),
     'property_types_ok' => DB::table('properties')
-        ->whereNotIn('property_type', ['OPEN_PLOT', 'RESIDENTIAL', 'COMMERCIAL', 'RESIDENTIAL_CUM_COMMERCIAL', 'OTHER'])
+        ->whereNotIn('property_type', ['RESIDENTIAL', 'COMMERCIAL', 'RESIDENTIAL_CUM_COMMERCIAL', 'OTHER'])
         ->count() === 0,
 ];
 

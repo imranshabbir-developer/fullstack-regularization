@@ -84,7 +84,6 @@
                 <div class="grid-3">
                     @php
                         $typeOptions = [
-                            'OPEN_PLOT' => __('Open Plot'),
                             'RESIDENTIAL' => __('Residential'),
                             'COMMERCIAL' => __('Commercial'),
                             'RESIDENTIAL_CUM_COMMERCIAL' => __('Residential-cum-commercial'),
@@ -179,6 +178,18 @@
                         <div class="field">
                             <label for="khasra_no">{{ __('Khasra no.') }}</label>
                             <input type="text" id="khasra_no" name="khasra_no" class="input" value="{{ old('khasra_no') }}">
+                        </div>
+                        <div class="field">
+                            <label for="survey_no">{{ __('Property Number') }}</label>
+                            <input type="text" id="survey_no" name="survey_no" class="input" value="{{ old('survey_no') }}" maxlength="60">
+                        </div>
+                        <div class="field">
+                            <label for="street_no">{{ __('Street No.') }}</label>
+                            <input type="text" id="street_no" name="street_no" class="input" value="{{ old('street_no') }}" maxlength="60">
+                        </div>
+                        <div class="field">
+                            <label for="block_no">{{ __('Block No.') }}</label>
+                            <input type="text" id="block_no" name="block_no" class="input" value="{{ old('block_no') }}" maxlength="60">
                         </div>
                     </div>
                 </fieldset>
@@ -318,7 +329,7 @@
                         <label for="possession_nature">{{ __('Nature of possession') }} <span class="req">*</span></label>
                         <select id="possession_nature" name="possession_nature" class="select">
                             @foreach (['SELF' => __('Self'), 'INHERITED' => __('Inherited'), 'PURCHASED' => __('Purchased'),
-                                       'ALLOTTED' => __('Allotted'), 'OTHER' => __('Other')] as $v => $l)
+                                       'OTHER' => __('Other')] as $v => $l)
                                 <option value="{{ $v }}" @selected(old('possession_nature') === $v)>{{ $l }}</option>
                             @endforeach
                         </select>

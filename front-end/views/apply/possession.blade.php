@@ -57,7 +57,6 @@
                             @foreach (['SELF' => __('I took possession myself'),
                                        'INHERITED' => __('I inherited it'),
                                        'PURCHASED' => __('I bought it from someone'),
-                                       'ALLOTTED' => __('It was allotted to me'),
                                        'OTHER' => __('Some other way')] as $v => $l)
                                 <option value="{{ $v }}" @selected(old('possession_nature') === $v)>{{ $l }}</option>
                             @endforeach

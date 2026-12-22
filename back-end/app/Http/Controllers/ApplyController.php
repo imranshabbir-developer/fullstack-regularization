@@ -257,7 +257,7 @@ class ApplyController extends Controller
     {
         $this->requireCreateOrIntake($request, $this->draft($request));
 
-        $typeOpts = ['OPEN_PLOT', 'RESIDENTIAL', 'COMMERCIAL', 'RESIDENTIAL_CUM_COMMERCIAL', 'OTHER'];
+        $typeOpts = ['RESIDENTIAL', 'COMMERCIAL', 'RESIDENTIAL_CUM_COMMERCIAL', 'OTHER'];
 
         $data = $request->validate([
             'property_no'              => ['nullable', 'string', 'max:60'],
@@ -273,8 +273,11 @@ class ApplyController extends Controller
             'khatooni_no'              => ['nullable', 'string', 'max:40'],
             'khasra_no'                => ['nullable', 'string', 'max:40'],
             'survey_no'                => ['nullable', 'string', 'max:60'],
+            'street_no'                => ['nullable', 'string', 'max:60'],
+            'block_no'                 => ['nullable', 'string', 'max:60'],
             'latitude'                 => ['required', 'numeric', 'between:-90,90'],
             'longitude'                => ['required', 'numeric', 'between:-180,180'],
+            'geo_source'               => ['nullable', Rule::in(['GPS_DEVICE', 'MOBILE', 'MANUAL'])],
             'unit_profile_id'          => ['nullable', 'integer', 'exists:unit_conversion_profiles,id'],
             'area_mode'                => ['nullable', Rule::in(['SINGLE', 'COMPOUND'])],
             'area_unit'                => ['nullable', 'string', 'max:20'],
@@ -287,7 +290,7 @@ class ApplyController extends Controller
             'covered_area_sqft'        => ['nullable', 'numeric', 'min:0'],
             'open_area_sqft'           => ['nullable', 'numeric', 'min:0'],
             'number_of_floors'         => ['nullable', 'integer', 'min:0', 'max:100'],
-            'floor_wise_covered_area'  => ['nullable', 'array'],
+            'floor_wise_covered_area'  => ['nullable', 'array', 'max:100'],
             'floor_wise_covered_area.*'=> ['nullable', 'numeric', 'min:0'],
         ], [
             'latitude.required'  => __('Geo coordinates are mandatory. Use your phone location or type latitude and longitude.'),
@@ -317,10 +320,22 @@ class ApplyController extends Controller
         $hasComponents = collect($components)->contains(fn ($v) => $v !== null && $v !== '' && (float) $v > 0);
         if ($hasComponents) {
             try {
-                $this->area->toSqft($components, $data['unit_profile_id']);
+                $converted = $this->area->toSqft($components, $data['unit_profile_id']);
+                // Keep Total Area (sqft) in step with the entered units unless the
+                // applicant typed a total of their own.
+                if (($data['total_area_sqft'] ?? null) === null || $data['total_area_sqft'] === '') {
+                    $data['total_area_sqft'] = rtrim(rtrim(number_format((float) $converted['sqft'], 4, '.', ''), '0'), '.');
+                }
             } catch (Throwable $e) {
                 throw ValidationException::withMessages(['area_value' => $e->getMessage()]);
             }
+        }
+
+        if (isset($data['number_of_floors']) && $data['number_of_floors'] !== null && $data['number_of_floors'] !== '') {
+            $floors = array_values($data['floor_wise_covered_area'] ?? []);
+            $data['floor_wise_covered_area'] = array_slice($floors, 0, (int) $data['number_of_floors']);
+        } elseif (array_key_exists('number_of_floors', $data)) {
+            $data['floor_wise_covered_area'] = [];
         }
 
         $this->mergeDraft($request, ['property' => $data]);
@@ -351,7 +366,7 @@ class ApplyController extends Controller
 
         $data = $request->validate([
             'date_of_possession'       => ['required', 'date', 'before_or_equal:today'],
-            'possession_nature'        => ['required', Rule::in(['SELF', 'INHERITED', 'PURCHASED', 'ALLOTTED', 'OTHER'])],
+            'possession_nature'        => ['required', Rule::in(['SELF', 'INHERITED', 'PURCHASED', 'OTHER'])],
             'possession_description'   => ['nullable', 'string', 'max:2000'],
             'date_of_judicial_verdict' => ['nullable', 'date', 'before_or_equal:today'],
             'court_name'               => ['nullable', 'string', 'max:200'],
@@ -675,10 +690,10 @@ class ApplyController extends Controller
                 'khatooni_no'              => $pr['khatooni_no'] ?? null,
                 'khasra_no'                => $pr['khasra_no'] ?? null,
                 'survey_no'                => $pr['survey_no'] ?? null,
+                'street_no'                => $pr['street_no'] ?? null,
+                'block_no'                 => $pr['block_no'] ?? null,
                 'number_of_floors'         => $pr['number_of_floors'] ?? null,
-                'floor_wise_covered_area'  => ! empty($pr['floor_wise_covered_area'])
-                    ? array_values(array_filter($pr['floor_wise_covered_area'], fn ($v) => $v !== null && $v !== ''))
-                    : null,
+                'floor_wise_covered_area'  => $this->floorAreas($pr),
                 'created_by'               => $user->id,
             ]);
 
@@ -702,7 +717,9 @@ class ApplyController extends Controller
             $property->geoTags()->create([
                 'latitude'    => $pr['latitude'],
                 'longitude'   => $pr['longitude'],
-                'source'      => 'MANUAL',
+                'source'      => in_array($pr['geo_source'] ?? '', ['GPS_DEVICE', 'MOBILE', 'MANUAL'], true)
+                    ? $pr['geo_source']
+                    : 'MANUAL',
                 'captured_at' => now(),
                 'captured_by' => $user->id,
                 'is_primary'  => true,
@@ -773,6 +790,36 @@ class ApplyController extends Controller
     }
 
     /** @return array<string, mixed> */
+    /**
+     * Floor areas stay aligned with their floor number. A blank floor is kept
+     * as an empty entry so a later floor is not moved up into its place.
+     *
+     * @return array<int, string|null>|null
+     */
+    private function floorAreas(array $property): ?array
+    {
+        $floors = $property['floor_wise_covered_area'] ?? null;
+        if (! is_array($floors) || $floors === []) {
+            return null;
+        }
+
+        $count = $property['number_of_floors'] ?? null;
+        if ($count !== null && $count !== '') {
+            $floors = array_slice(array_values($floors), 0, max(0, (int) $count));
+        }
+
+        $floors = array_map(
+            fn ($value) => ($value === null || $value === '') ? null : (string) $value,
+            array_values($floors),
+        );
+
+        while ($floors !== [] && end($floors) === null) {
+            array_pop($floors);
+        }
+
+        return $floors === [] || collect($floors)->every(fn ($value) => $value === null) ? null : $floors;
+    }
+
     private function areaComponents(array $data): array
     {
         if (($data['area_mode'] ?? 'SINGLE') === 'SINGLE') {

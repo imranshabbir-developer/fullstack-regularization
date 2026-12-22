@@ -156,6 +156,8 @@ class ApplicationController extends Controller
                 'khatooni_no'   => $data['khatooni_no'] ?? null,
                 'khasra_no'     => $data['khasra_no'] ?? null,
                 'survey_no'     => $data['survey_no'] ?? null,
+                'street_no'     => $data['street_no'] ?? null,
+                'block_no'      => $data['block_no'] ?? null,
                 'created_by'    => $user->id,
             ]);
 
@@ -362,8 +364,8 @@ class ApplicationController extends Controller
             // Property
             'property_no'      => ['nullable', 'string', 'max:60'],
             'sub_unit_no'      => ['nullable', 'string', 'max:60'],
-            'property_type'    => ['nullable', Rule::in(['OPEN_PLOT', 'RESIDENTIAL', 'COMMERCIAL', 'RESIDENTIAL_CUM_COMMERCIAL', 'OTHER'])],
-            'usage_type'       => ['nullable', Rule::in(['OPEN_PLOT', 'RESIDENTIAL', 'COMMERCIAL', 'RESIDENTIAL_CUM_COMMERCIAL', 'OTHER'])],
+            'property_type'    => ['nullable', Rule::in(['RESIDENTIAL', 'COMMERCIAL', 'RESIDENTIAL_CUM_COMMERCIAL', 'OTHER'])],
+            'usage_type'       => ['nullable', Rule::in(['RESIDENTIAL', 'COMMERCIAL', 'RESIDENTIAL_CUM_COMMERCIAL', 'OTHER'])],
             'property_address' => ['required', 'string', 'max:500'],
             'district_id'      => ['required', 'integer', 'exists:districts,id'],
             'tehsil_id'        => ['nullable', 'integer', 'exists:tehsils,id'],
@@ -373,6 +375,8 @@ class ApplicationController extends Controller
             'khatooni_no'      => ['nullable', 'string', 'max:40'],
             'khasra_no'        => ['nullable', 'string', 'max:40'],
             'survey_no'        => ['nullable', 'string', 'max:60'],
+            'street_no'        => ['nullable', 'string', 'max:60'],
+            'block_no'         => ['nullable', 'string', 'max:60'],
             'latitude'         => ['required', 'numeric', 'between:-90,90'],
             'longitude'        => ['required', 'numeric', 'between:-180,180'],
 
@@ -393,7 +397,7 @@ class ApplicationController extends Controller
 
             // Possession
             'date_of_possession'       => ['required', 'date', 'before_or_equal:today'],
-            'possession_nature'        => ['required', Rule::in(['SELF', 'INHERITED', 'PURCHASED', 'ALLOTTED', 'OTHER'])],
+            'possession_nature'        => ['required', Rule::in(['SELF', 'INHERITED', 'PURCHASED', 'OTHER'])],
             'possession_description'   => ['nullable', 'string', 'max:2000'],
             'date_of_judicial_verdict' => ['nullable', 'date', 'before_or_equal:today'],
             'court_name'               => ['nullable', 'string', 'max:200'],

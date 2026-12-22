@@ -52,6 +52,15 @@
     <tr><td class="k">Province</td><td class="v">{{ $p?->province?->name }}</td></tr>
     <tr><td class="k">Khewat / Khatooni / Khasra</td>
         <td class="v">{{ $p?->khewat_no ?: '—' }} / {{ $p?->khatooni_no ?: '—' }} / {{ $p?->khasra_no ?: '—' }}</td></tr>
+    @if ($p?->survey_no)
+        <tr><td class="k">Property Number</td><td class="v">{{ $p->survey_no }}</td></tr>
+    @endif
+    @if ($p?->street_no)
+        <tr><td class="k">Street No.</td><td class="v">{{ $p->street_no }}</td></tr>
+    @endif
+    @if ($p?->block_no)
+        <tr><td class="k">Block No.</td><td class="v">{{ $p->block_no }}</td></tr>
+    @endif
 </table>
 
 <h2>{{ ++$n }}. Area and its conversion</h2>

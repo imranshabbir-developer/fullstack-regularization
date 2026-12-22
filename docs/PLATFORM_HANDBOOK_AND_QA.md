@@ -160,7 +160,7 @@ applications.property_id → properties
 
 ### Property / usage enums (current)
 
-`OPEN_PLOT` · `RESIDENTIAL` · `COMMERCIAL` · `RESIDENTIAL_CUM_COMMERCIAL` · `OTHER`  
+`RESIDENTIAL` · `COMMERCIAL` · `RESIDENTIAL_CUM_COMMERCIAL` · `OTHER`  
 (Legacy HOUSE/SHOP/PLOT values were migrated.)
 
 ---

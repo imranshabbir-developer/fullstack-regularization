@@ -22,7 +22,7 @@ use Illuminate\View\View;
  */
 class CorrectionController extends Controller
 {
-    private const TYPES = ['OPEN_PLOT', 'RESIDENTIAL', 'COMMERCIAL', 'RESIDENTIAL_CUM_COMMERCIAL', 'OTHER'];
+    private const TYPES = ['RESIDENTIAL', 'COMMERCIAL', 'RESIDENTIAL_CUM_COMMERCIAL', 'OTHER'];
 
     /** Field => validation rules, grouped by the record they belong to. */
     private function fields(): array
@@ -48,6 +48,8 @@ class CorrectionController extends Controller
                 'khatooni_no'      => ['nullable', 'string', 'max:40'],
                 'khasra_no'        => ['nullable', 'string', 'max:40'],
                 'survey_no'        => ['nullable', 'string', 'max:60'],
+                'street_no'        => ['nullable', 'string', 'max:60'],
+                'block_no'         => ['nullable', 'string', 'max:60'],
                 'number_of_floors' => ['nullable', 'integer', 'min:0', 'max:100'],
             ],
             'possession' => [

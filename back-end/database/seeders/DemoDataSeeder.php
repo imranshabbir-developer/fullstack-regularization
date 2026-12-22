@@ -111,14 +111,14 @@ class DemoDataSeeder extends Seeder
                     'sub_unit_no'   => $i % 4 === 0 ? (string) (1 + $i % 3) : null,
                     'property_type' => match ($i % 5) {
                         0 => 'COMMERCIAL',
-                        1 => 'OPEN_PLOT',
+                        1 => 'OTHER',
                         2 => 'RESIDENTIAL_CUM_COMMERCIAL',
                         3 => 'OTHER',
                         default => 'RESIDENTIAL',
                     },
                     'usage_type'    => match ($i % 5) {
                         0 => 'COMMERCIAL',
-                        1 => 'OPEN_PLOT',
+                        1 => 'OTHER',
                         2 => 'RESIDENTIAL_CUM_COMMERCIAL',
                         default => 'RESIDENTIAL',
                     },

@@ -52,13 +52,13 @@
                             <input type="radio" name="has_other_occupants" value="no" class="me-1"
                                    @checked(old('has_other_occupants', 'no') === 'no')
                                    data-toggle="occupantBlock" data-show="0">
-                            {{ __('No, only me') }}
+                            {{ __('Form was filled for myself') }}
                         </label>
                         <label class="btn btn-outline" style="cursor:pointer">
                             <input type="radio" name="has_other_occupants" value="yes" class="me-1"
                                    @checked(old('has_other_occupants') === 'yes')
                                    data-toggle="occupantBlock" data-show="1">
-                            {{ __('Yes, someone else too') }}
+                            {{ __('Form was filled on behalf of the applicant') }}
                         </label>
                     </div>
                     @error('has_other_occupants')<p class="error-text">{{ $message }}</p>@enderror
