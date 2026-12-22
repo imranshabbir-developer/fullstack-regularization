@@ -100,6 +100,18 @@ class ApprovalController extends Controller
             ->whereIn('objection_id', $application->objections->pluck('id'))
             ->whereNull('deleted_at')->get()->keyBy('objection_id');
 
+        $canApprove = $this->workflow->check($application->id, WorkflowService::APPROVED);
+
+        // Recording the decision is what creates the approval row, so its
+        // absence must not disable "Approve the regularization" on this form.
+        $canApprove['reasons'] = array_values(array_filter(
+            $canApprove['reasons'],
+            fn (string $reason) => $reason !== __('The Administrator has not recorded an approval.'),
+        ));
+        if ($canApprove['reasons'] === [] && $application->status === WorkflowService::PENDING_ADMIN_APPROVAL) {
+            $canApprove['allowed'] = true;
+        }
+
         return view('approvals.show', [
             'application'        => $application,
             'round'              => $round,
@@ -108,7 +120,7 @@ class ApprovalController extends Controller
             'arrears'            => $this->arrears->summary($application->id),
             'clearance'          => $this->arrears->clearanceStatus($application->id),
             'sla'                => $application->adminApprovalSla(),
-            'canApprove'         => $this->workflow->check($application->id, WorkflowService::APPROVED),
+            'canApprove'         => $canApprove,
             'milestones'         => app(\App\Services\RentAssessmentService::class)
                                       ->milestoneTable($application->id),
         ]);

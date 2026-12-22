@@ -272,6 +272,34 @@ class AssessmentController extends Controller
         $application = $round->application;
         $user = $request->user();
 
+        // Clause 10(i)(c)–(d): the rent is fixed only after the 15-day objection
+        // window has closed and every objection has been decided. Refuse before
+        // anything is written, so a blocked attempt cannot record a determination,
+        // a rent schedule or an arrears ledger while the case stays at hearing.
+        $alreadyFixed = in_array($application->status, [
+            WorkflowService::RENT_FIXED,
+            WorkflowService::ARREARS_COMPUTED,
+            WorkflowService::PENDING_ADMIN_APPROVAL,
+            WorkflowService::APPROVED,
+            WorkflowService::AGREEMENT_EXECUTION,
+            WorkflowService::REGULARIZED,
+        ], true);
+
+        if (! $alreadyFixed) {
+            $check = $this->workflow->check($application->id, WorkflowService::RENT_FIXED);
+
+            // This request is what records the determination, so its absence
+            // cannot block it. The objection window and the case stage still can.
+            $reasons = array_values(array_filter(
+                $check['reasons'],
+                fn (string $reason) => $reason !== __('The District Officer has not recorded a determination of rent.'),
+            ));
+
+            if (! $check['allowed'] && $reasons !== []) {
+                return back()->with('error', implode(' ', $reasons))->withInput();
+            }
+        }
+
         try {
             DB::transaction(function () use ($round, $data, $user) {
                 // A revision supersedes rather than overwrites: the previous

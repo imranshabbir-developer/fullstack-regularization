@@ -252,6 +252,18 @@ class ArrearsService
     {
         $balance = $this->summary($applicationId)['balance'];
 
+        $ledgerExists = DB::table('arrears_ledger')
+            ->where('application_id', $applicationId)
+            ->exists();
+
+        if (! $ledgerExists) {
+            return [
+                'satisfied' => false,
+                'reason'    => __('Arrears have not been assessed yet. The arrears ledger is built when the rent is fixed.'),
+                'balance'   => $balance,
+            ];
+        }
+
         if (bccomp($balance, '0', self::MONEY_SCALE) <= 0) {
             return [
                 'satisfied' => true,

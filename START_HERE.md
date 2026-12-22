@@ -101,8 +101,10 @@ The committed snapshot currently has:
 
 - 22 migrations → full schema, including wallet payments, intake deposits, Property Number, Street No., Block No., amendment requests and entry logs  
 - 13 user accounts: the active Super Admin, Chairman, Secretary, Administrator, Deputy Administrator / District Officer and applicants, plus the suspended accounts of retired roles  
-- 7 applications, 7 fee payments, 4 intake requests  
-- 1 amendment request and 5 entry log records  
+- 8 applications, 8 fee payments, 4 intake requests  
+- 1 amendment request and 40 entry log records  
+- Application `ETPB/PB-LAHORE/ROP/2026/0008`, including its notice, objection, hearing, 2 uploaded documents and thumb impression  
+- 3 uploaded files in `database/snapshot/storage.zip`  
 - Charts load after `npm run build` (done by setup script)
 
 If the database port in `back-end/.env` cannot be reached, setup tries ports 3306 and 3307 and saves the port that accepts the connection. This covers XAMPP MariaDB on 3307 when another MySQL service uses 3306.
