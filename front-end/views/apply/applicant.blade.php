@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', __('About you'))
-@section('heading', __('Step 1 of 6 — About you'))
+@section('heading', __('Step 1 of 5 — About you'))
 
 @section('content')
 
@@ -10,7 +10,7 @@
 
     <div class="page-head">
         <h1>{{ __('About you') }}</h1>
-        <p class="lede">{{ __('Just the particulars needed to open your file. Extra details can wait.') }}</p>
+        <p class="lede">{{ __('Your particulars and the Rs. 5,000 deposit. Extra contact details can wait.') }}</p>
     </div>
 
     <form method="POST" action="{{ route('apply.applicant.store') }}" novalidate>
@@ -19,7 +19,7 @@
         <div class="essentials-banner">
             <span aria-hidden="true">★</span>
             <div>
-                <strong>{{ __('Required:') }}</strong> {{ __('full name, parentage, CNIC, mobile, postal address and the district of the property. Email and living district are optional.') }}
+                <strong>{{ __('Required:') }}</strong> {{ __('full name, parentage, CNIC, mobile, postal address, the district of the property, and the Rs. 5,000 deposit. Email and living district are optional.') }}
             </div>
         </div>
 
@@ -132,16 +132,43 @@
             </div>
         </details>
 
+        @php
+            $depositOpen = $errors->hasAny([
+                'instrument_type', 'instrument_no', 'instrument_date', 'amount', 'bank_name',
+                'branch_name', 'depositor_name', 'depositor_cnic', 'depositor_contact', 'submission_date',
+            ]) || filled(old('instrument_no', $deposit['instrument_no'] ?? null));
+        @endphp
+        <details class="optional-panel" @if ($depositOpen) open @endif>
+            <summary>
+                {{ __('Rs. 5,000 Deposit') }}
+                <span class="badge badge-warn">{{ __('Required to submit') }}</span>
+            </summary>
+            <div class="optional-body">
+                <p class="muted text-[.88rem]">
+                    {{ __('You cannot submit the application until this Rs. 5,000 deposit is recorded. Pay order, banker’s cheque, demand draft, JazzCash and Easypaisa are accepted.') }}
+                </p>
+                @include('partials.deposit-fields', [
+                    'deposit' => $deposit ?? [],
+                    'feeAmount' => $feeAmount,
+                    'districts' => $districts,
+                    'defaultName' => old('full_name', $draft['applicant']['full_name'] ?? $profile?->full_name ?? auth()->user()->name),
+                    'defaultCnic' => old('cnic', $draft['applicant']['cnic'] ?? $profile?->cnic ?? auth()->user()->cnic),
+                    'defaultContact' => old('contact', $draft['applicant']['contact'] ?? $profile?->contact ?? auth()->user()->contact),
+                    'defaultDistrict' => old('property_district_id', $draft['applicant']['property_district_id'] ?? null),
+                ])
+            </div>
+        </details>
+
         @if (auth()->user()->isApplicant())
             <div class="grid-2 mt-4 gap-[1.15rem] items-stretch">
                 <div class="card m-0 flex flex-col">
                     <div class="card-body flex flex-col gap-2 flex-1">
-                        <h3 class="m-0">{{ __('Send to the district office now') }}</h3>
+                        <h3 class="m-0">{{ __('Submit the application now') }}</h3>
                         <p class="muted text-[.88rem] mb-0 flex-1">
-                            {{ __('That is all we need to start. An officer will call you on your mobile number and fill in the rest of the form with you.') }}
+                            {{ __('Your particulars and Rs. 5,000 deposit go to the district office. An officer will call you and fill in the rest of the form with you.') }}
                         </p>
                         <button type="submit" name="after" value="submit" class="btn btn-primary btn-lg w-full">
-                            @include('partials.icon', ['name' => 'check']) {{ __('Submit my particulars') }}
+                            @include('partials.icon', ['name' => 'check']) {{ __('Submit my application') }}
                         </button>
                     </div>
                 </div>
@@ -149,7 +176,7 @@
                     <div class="card-body flex flex-col gap-2 flex-1">
                         <h3 class="m-0">{{ __('Fill in the rest myself') }}</h3>
                         <p class="muted text-[.88rem] mb-0 flex-1">
-                            {{ __('Five more short steps: the property, your possession, papers, others in occupation, and the deposit.') }}
+                            {{ __('Four more short steps: the property, your possession, papers, and others in occupation.') }}
                         </p>
                         <button type="submit" name="after" value="continue" class="btn btn-outline btn-lg w-full">
                             {{ __('Continue') }} @include('partials.icon', ['name' => 'arrow-right'])
@@ -176,10 +203,11 @@
                 </button>
             </div>
             <p class="hint mt-2 mb-0">
-                {{ __('Save these particulars now and complete the property, possession and deposit later — or continue and fill everything in one sitting.') }}
+                {{ __('Save these particulars now and complete the property and possession later — or continue and fill everything in one sitting.') }}
             </p>
         @endif
     </form>
 </div>
 
+@include('partials.deposit-fields-script')
 @endsection

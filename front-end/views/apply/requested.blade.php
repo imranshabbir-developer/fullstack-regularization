@@ -23,6 +23,20 @@
                 <span class="badge badge-{{ $intake->statusTone() }}">{{ __($intake->statusLabel()) }}</span>
             </p>
 
+            @if (! empty($intake->deposit_payload['instrument_no']))
+                <div class="alert alert-warn text-start">
+                    @include('partials.icon', ['name' => 'cash'])
+                    <div>
+                        <p class="mb-0">
+                            {{ __('Rs. 5,000 deposit recorded:') }}
+                            <strong>{{ __(\App\Models\FeePayment::label($intake->deposit_payload['instrument_type'] ?? null)) }}</strong>
+                            {{ $intake->deposit_payload['instrument_no'] }}.
+                            {{ __('Accounts will confirm it after the application number is issued.') }}
+                        </p>
+                    </div>
+                </div>
+            @endif
+
             @if ($intake->isOpen())
                 <div class="text-start">
                     <h4>{{ __('What happens next') }}</h4>

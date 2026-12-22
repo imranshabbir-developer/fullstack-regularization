@@ -41,6 +41,16 @@ class IntakeRequestFlowTest extends TestCase
             'email'                => 'rashid@example.com',
             'postal_address'       => 'House 12, Street 4, Lahore',
             'property_district_id' => $this->lahore(),
+            'instrument_type'      => 'PAY_ORDER',
+            'instrument_no'        => 'PO-REQ-778',
+            'instrument_date'      => now()->toDateString(),
+            'amount'               => '5000',
+            'bank_name'            => 'National Bank of Pakistan',
+            'branch_name'          => 'Mall Road, Lahore',
+            'depositor_name'       => 'Rashid Mehmood',
+            'depositor_cnic'       => '3520212345671',
+            'depositor_contact'    => '03001234567',
+            'submission_date'      => now()->toDateString(),
         ], $extra);
     }
 
@@ -66,6 +76,7 @@ class IntakeRequestFlowTest extends TestCase
 
         $this->assertSame(IntakeRequest::NEW, $intake->status);
         $this->assertSame($this->lahore(), (int) $intake->district_id);
+        $this->assertSame('PO-REQ-778', $intake->deposit_payload['instrument_no'] ?? null);
         $this->assertStringContainsString('/REQ/', $intake->reference_no);
 
         $this->actingAs($applicant)->get(route('apply.requested', $intake))
@@ -114,6 +125,7 @@ class IntakeRequestFlowTest extends TestCase
 
         // The file is the applicant's own, built on the particulars they sent.
         $this->assertSame($intake->applicant_id, $application->applicant_id);
+        $this->assertTrue($application->feePayments()->exists());
         $this->assertSame($applicant->id, (int) $application->applicant->user_id);
         $this->assertSame('Civil Court Lahore', $application->possession->court_name);
         $this->assertEquals(300, (float) $application->property->currentArea->open_area_sqft);
@@ -151,6 +163,27 @@ class IntakeRequestFlowTest extends TestCase
         $this->actingAs($this->user('demo.applicant@example.com'))
             ->post(route('apply.applicant.store'), $this->particulars(['after' => 'submit', 'property_district_id' => null]))
             ->assertSessionHasErrors('property_district_id');
+
+        $this->assertSame(0, IntakeRequest::count());
+    }
+
+    public function test_submit_without_the_deposit_is_refused(): void
+    {
+        $this->actingAs($this->user('demo.applicant@example.com'))
+            ->post(route('apply.applicant.store'), $this->particulars([
+                'after' => 'submit',
+                'instrument_no' => null,
+                'instrument_type' => null,
+                'amount' => null,
+                'bank_name' => null,
+                'branch_name' => null,
+                'depositor_name' => null,
+                'depositor_cnic' => null,
+                'depositor_contact' => null,
+                'instrument_date' => null,
+                'submission_date' => null,
+            ]))
+            ->assertSessionHasErrors('instrument_no');
 
         $this->assertSame(0, IntakeRequest::count());
     }
@@ -269,6 +302,49 @@ class IntakeRequestFlowTest extends TestCase
         $this->actingAs($do)->get(route('assessment.show', $app))->assertOk()->assertSee('Attach sheet');
         $this->actingAs($this->user('secretary@etpb.gov.pk'))->get(route('applications.show', $app))->assertOk()
             ->assertSee('No action at this stage is assigned to your role.');
+    }
+
+    public function test_wallet_deposit_hides_bank_fields_and_does_not_require_them(): void
+    {
+        $applicant = $this->user('demo.applicant@example.com');
+
+        $this->actingAs($applicant)->get(route('apply.applicant'))
+            ->assertOk()
+            ->assertSee('data-bank-block', false)
+            ->assertSee('data-wallet-block', false)
+            ->assertSee('The bank')
+            ->assertSee('The wallet');
+
+        $this->actingAs($applicant)
+            ->post(route('apply.applicant.store'), $this->particulars([
+                'after' => 'submit',
+                'instrument_type' => 'JAZZCASH',
+                'instrument_no' => 'JC-445566',
+                'bank_name' => null,
+                'branch_name' => null,
+            ]))
+            ->assertRedirect();
+
+        $intake = IntakeRequest::where('user_id', $applicant->id)->latest('id')->firstOrFail();
+        $this->assertSame('JAZZCASH', $intake->deposit_payload['instrument_type'] ?? null);
+        $this->assertSame('JC-445566', $intake->deposit_payload['instrument_no'] ?? null);
+        $this->assertSame('JazzCash', $intake->deposit_payload['bank_name'] ?? null);
+
+        $this->actingAs($applicant)->get(route('apply.requested', $intake))
+            ->assertOk()
+            ->assertSee('JazzCash')
+            ->assertSee('JC-445566')
+            ->assertDontSee('Mobile wallet');
+
+        $this->actingAs($applicant)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('JazzCash')
+            ->assertSee('JC-445566');
+
+        $this->actingAs($this->user('da.lhr@etpb.gov.pk'))->get(route('queue.requests'))
+            ->assertOk()
+            ->assertSee('JazzCash')
+            ->assertSee('JC-445566');
     }
 
     public function test_urdu_screens_render_for_the_new_flow(): void

@@ -38,7 +38,7 @@
                 <thead>
                 <tr>
                     @foreach (array_keys((array) $rows->first()) as $col)
-                        <th>{{ __(ucwords(str_replace('_', ' ', $col))) }}</th>
+                        <th>{{ $col === 'bank' ? __('Bank / wallet') : __(ucwords(str_replace('_', ' ', $col))) }}</th>
                     @endforeach
                 </tr>
                 </thead>
@@ -53,6 +53,10 @@
                                     <span class="faint">&mdash;</span>
                                 @elseif ($col === 'district')
                                     {{ __($value) }}
+                                @elseif ($col === 'bank' && \App\Models\FeePayment::isWallet($row->instrument_type ?? null))
+                                    {{ __(\App\Models\FeePayment::label($row->instrument_type)) }}
+                                @elseif ($col === 'instrument_type')
+                                    {{ __(\App\Models\FeePayment::label($value)) }}
                                 @elseif (app()->getLocale() !== 'en' && is_string($value) && preg_match('/^[A-Z][A-Z0-9_]+$/', $value))
                                     {{ __(\App\Services\WorkflowService::LABELS[$value] ?? ucfirst(strtolower(str_replace('_', ' ', $value)))) }}
                                 @else

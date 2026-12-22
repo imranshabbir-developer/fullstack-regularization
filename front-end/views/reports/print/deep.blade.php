@@ -354,16 +354,15 @@
 @else
     <table class="t">
         <thead><tr><th>Instrument</th><th>No.</th><th>Dated</th><th class="num">Amount</th>
-                   <th>Bank / branch</th><th>Depositor</th><th>Status</th></tr></thead>
+                   <th>Bank / wallet</th><th>Depositor</th><th>Status</th></tr></thead>
         <tbody>
         @foreach ($a->feePayments as $f)
             <tr>
-                <td>{{ ucwords(strtolower(str_replace('_', ' ', $f->instrument_type))) }}</td>
+                <td>{{ \App\Models\FeePayment::label($f->instrument_type) }}</td>
                 <td>{{ $f->instrument_no }}</td>
                 <td>{{ $fmt($f->instrument_date) }}</td>
                 <td class="num">{{ $rs($f->amount) }}</td>
-                <td>{{ $f->bank_name }}<br><span class="faint">{{ $f->branch_name }}
-                    @if ($f->branch_code) &middot; {{ $f->branch_code }} @endif</span></td>
+                <td>{{ \App\Models\FeePayment::channelSummary($f) }}</td>
                 <td>{{ $f->depositor_name }}<br><span class="faint">{{ $f->depositor_cnic }}</span></td>
                 <td>{{ ucfirst(strtolower($f->status)) }}</td>
             </tr>

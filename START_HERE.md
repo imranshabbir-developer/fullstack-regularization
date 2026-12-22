@@ -12,8 +12,8 @@ Follow these steps **in order**. Do not skip MySQL.
 ## Setup (one command)
 
 ```bash
-git clone https://github.com/imranshabbir-developer/etpb-regularization.git
-cd etpb-regularization
+git clone https://github.com/imranshabbir-developer/fullstack-regularization.git
+cd fullstack-regularization
 ```
 
 Double-click **`setup-laptop.bat`**  
@@ -93,12 +93,17 @@ php artisan migrate:fresh --seed --force
 php tools/verify-seed.php
 ```
 
-## What is already included in seed
+## What is already included
 
-- 16 migrations → full schema  
-- 9 officer accounts (incl. Secretary) + 3 public applicants  
-- 18 applications across workflow stages (15 officer demo cases + 3 public applicant cases)  
-- SLA breach examples for Chairman reports  
+The clone carries `database/snapshot/` (live records from the last laptop) plus every migration and seeder. Setup loads the snapshot so the other laptop matches this one.
+
+The committed snapshot currently has:
+
+- 20 migrations → full schema, including wallet payments and intake deposits  
+- 12 login accounts (officers + public applicants)  
+- 5 applications, 5 fee payments, 4 intake requests  
 - Charts load after `npm run build` (done by setup script)
+
+A fresh `migrate:fresh --seed` still rebuilds the original demo set (18 applications) if you need that instead of the snapshot.
 
 You should **not** need to invent data by hand before the demo.

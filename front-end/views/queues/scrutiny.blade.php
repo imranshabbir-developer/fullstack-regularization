@@ -51,7 +51,12 @@
                             @if ($app->feePayments->isEmpty())
                                 <span class="badge badge-neutral">{{ __('Not recorded') }}</span>
                             @else
+                                @php $fee = $app->feePayments->first(); @endphp
                                 <span class="badge badge-info">{{ __('Recorded, unconfirmed') }}</span>
+                                <div class="faint text-[.78rem]">
+                                    {{ __(\App\Models\FeePayment::label($fee->instrument_type)) }}
+                                    {{ $fee->instrument_no }}
+                                </div>
                             @endif
                         </td>
                         <td class="text-end">

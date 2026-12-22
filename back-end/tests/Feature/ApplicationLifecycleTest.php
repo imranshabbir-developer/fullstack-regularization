@@ -56,6 +56,14 @@ class ApplicationLifecycleTest extends TestCase
             'email'                => 'rashid@example.com',
             'postal_address'       => 'House 12, Street 4, Lahore',
             'property_district_id' => $this->district(),
+            'instrument_type'      => 'JAZZCASH',
+            'instrument_no'        => 'JC-778899',
+            'instrument_date'      => now()->toDateString(),
+            'amount'               => '5000',
+            'depositor_name'       => 'Rashid Mehmood',
+            'depositor_cnic'       => '3520212345671',
+            'depositor_contact'    => '03001234567',
+            'submission_date'      => now()->toDateString(),
         ], $extra);
     }
 
@@ -86,18 +94,21 @@ class ApplicationLifecycleTest extends TestCase
         ])->assertRedirect(route('apply.fee', $app));
 
         $this->actingAs($actor)->get(route('apply.fee', $app))->assertOk();
-        $this->actingAs($actor)->post(route('fee.store', $app), [
-            'instrument_type'   => 'PAY_ORDER',
-            'instrument_no'     => 'PO-' . $app->id . '-778',
-            'instrument_date'   => now()->toDateString(),
-            'amount'            => '5000',
-            'bank_name'         => 'National Bank of Pakistan',
-            'branch_name'       => 'Mall Road, Lahore',
-            'depositor_name'    => 'Rashid Mehmood',
-            'depositor_cnic'    => '3520212345671',
-            'depositor_contact' => '03001234567',
-            'submission_date'   => now()->toDateString(),
-        ])->assertSessionHasNoErrors();
+        if ($app->feePayments()->doesntExist()) {
+            $this->actingAs($actor)->post(route('fee.store', $app), [
+                'instrument_type'   => 'PAY_ORDER',
+                'instrument_no'     => 'PO-' . $app->id . '-778',
+                'instrument_date'   => now()->toDateString(),
+                'amount'            => '5000',
+                'bank_name'         => 'National Bank of Pakistan',
+                'branch_name'       => 'Mall Road, Lahore',
+                'depositor_name'    => 'Rashid Mehmood',
+                'depositor_cnic'    => '3520212345671',
+                'depositor_contact' => '03001234567',
+                'submission_date'   => now()->toDateString(),
+            ])->assertSessionHasNoErrors();
+        }
+        $this->assertTrue($app->feePayments()->exists());
 
         $this->actingAs($actor)->post(route('apply.biometric.store', $app), [
             'thumb' => UploadedFile::fake()->image('thumb.jpg'),
@@ -295,7 +306,7 @@ class ApplicationLifecycleTest extends TestCase
         $this->processToRegularized($app);
     }
 
-    public function test_full_six_step_form_runs_to_regularization(): void
+    public function test_full_five_step_form_runs_to_regularization(): void
     {
         $applicant = $this->user('demo.applicant@example.com');
 
@@ -309,6 +320,17 @@ class ApplicationLifecycleTest extends TestCase
         $this->fillPropertyAndPossession($applicant);
         $app = Application::latest('id')->firstOrFail();
         $this->assertSame($applicant->id, (int) $app->applicant->user_id);
+        $this->assertSame('JAZZCASH', $app->feePayments()->first()?->instrument_type);
+        $this->actingAs($applicant)->get(route('apply.fee', $app))
+            ->assertOk()
+            ->assertSee('JazzCash')
+            ->assertSee('Wallet')
+            ->assertDontSee('Mobile wallet');
+        $this->actingAs($this->user('accounts.lhr@etpb.gov.pk'))->get(route('fee.index', $app))
+            ->assertOk()
+            ->assertSee('JazzCash')
+            ->assertSee('Wallet')
+            ->assertDontSee('Mobile wallet');
 
         // Step 4: evidence.
         $this->actingAs($applicant)->get(route('apply.evidence', $app))->assertOk();

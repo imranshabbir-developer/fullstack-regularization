@@ -83,7 +83,7 @@ class RegisterController extends Controller
 
         return redirect()->route('apply.start')->with(
             'status',
-            __('Welcome. Start with your particulars — you can send them to the district office straight away, or fill in all six steps yourself.'),
+            __('Welcome. Start with your particulars and the Rs. 5,000 deposit — you can submit to the district office straight away, or fill in the remaining steps yourself.'),
         );
     }
 }

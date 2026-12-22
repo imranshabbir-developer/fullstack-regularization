@@ -361,7 +361,7 @@
                 <tbody>
                 @forelse ($feeBreakdown as $row)
                     <tr>
-                        <td>{{ __(str_replace('_', ' ', $row->instrument_type)) }}</td>
+                        <td>{{ __(\App\Models\FeePayment::label($row->instrument_type)) }}</td>
                         <td class="num">{{ number_format($row->n) }}</td>
                         <td class="num">{{ $rs($row->total) }}</td>
                     </tr>

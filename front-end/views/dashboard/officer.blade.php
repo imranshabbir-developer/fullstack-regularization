@@ -70,6 +70,10 @@
                                         <span class="tabular-nums">{{ $req->applicant?->contact }}</span>
                                         &middot; {{ __($req->district?->name ?? '') }}
                                         &middot; {{ __('sent :time', ['time' => $req->created_at->diffForHumans()]) }}
+                                        @if (! empty($req->deposit_payload['instrument_no']))
+                                            &middot; {{ __(\App\Models\FeePayment::label($req->deposit_payload['instrument_type'] ?? null)) }}
+                                            {{ $req->deposit_payload['instrument_no'] }}
+                                        @endif
                                     </div>
                                 </div>
                                 @if ($req->canBeHandledBy(auth()->user()))

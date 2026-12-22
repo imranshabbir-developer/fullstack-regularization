@@ -143,7 +143,7 @@ class ReferenceDataSeeder extends Seeder
 
     private function settings(): void
     {
-        $feeNote = 'Payable by pay order, banker cheque or demand draft in favour of Chairman ETPB.';
+        $feeNote = 'Payable by pay order, banker cheque, demand draft, JazzCash or Easypaisa. Bank instruments are drawn in favour of Chairman ETPB.';
 
         $rows = [
             ['possession_cutoff_date', '2009-12-31', 'DATE', 'eligibility',

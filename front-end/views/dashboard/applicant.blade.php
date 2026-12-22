@@ -71,7 +71,7 @@
                 {{ __('Start an application') }} @include('partials.icon', ['name' => 'arrow-right'])
             </a>
             <p class="hint mt-3 mb-0">
-                {{ __('Six short steps · you will need your CNIC, your papers, and a Rs. :fee pay order', ['fee' => number_format((float) $fee, 0)]) }}
+                {{ __('Five short steps · you will need your CNIC, the Rs. :fee deposit, and your papers', ['fee' => number_format((float) $fee, 0)]) }}
             </p>
         </div>
     </div>

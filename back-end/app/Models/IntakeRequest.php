@@ -39,9 +39,10 @@ class IntakeRequest extends Model
     protected function casts(): array
     {
         return [
-            'contacted_at' => 'datetime',
-            'converted_at' => 'datetime',
-            'closed_at'    => 'datetime',
+            'contacted_at'    => 'datetime',
+            'converted_at'    => 'datetime',
+            'closed_at'       => 'datetime',
+            'deposit_payload' => 'array',
         ];
     }
 

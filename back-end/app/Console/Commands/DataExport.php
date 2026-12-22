@@ -35,10 +35,17 @@ class DataExport extends Command
 
         $data = [];
         $counts = [];
+        $seen = [];
         foreach (Schema::getTableListing(schemaQualified: false) as $table) {
-            if (in_array($table, self::SKIP, true)) {
+            // Laravel can list tables from other schemas (phpMyAdmin, the test
+            // database). Export only real tables in this connection, once each.
+            if (isset($seen[$table])
+                || in_array($table, self::SKIP, true)
+                || str_starts_with($table, 'pma__')
+                || ! Schema::hasTable($table)) {
                 continue;
             }
+            $seen[$table] = true;
             $query = DB::table($table);
             if (Schema::hasColumn($table, 'id')) {
                 $query->orderBy('id');

@@ -25,15 +25,16 @@ them. Requires PHP 8.4, MySQL 8 and Node 20 or later.
 **Prerequisites:** XAMPP (PHP 8.3+, MySQL started), Composer, Node.js 20+.
 
 ```bash
-git clone https://github.com/imranshabbir-developer/etpb-regularization.git
-cd etpb-regularization
+git clone https://github.com/imranshabbir-developer/fullstack-regularization.git
+cd fullstack-regularization
 ```
 
 Then double-click **`setup-laptop.bat`** (or run
 `powershell -ExecutionPolicy Bypass -File .\setup-laptop.ps1`).
 
 That one script creates the MySQL database, installs PHP/JS dependencies,
-runs **`migrate:fresh --seed`** (schema **and** all records), builds CSS + charts,
+loads **`database/snapshot`** (schema **and** the records saved on the last laptop;
+falls back to `migrate:fresh --seed` if there is no snapshot), builds CSS + charts,
 and verifies the seed.
 
 **Run the app:**
@@ -49,8 +50,8 @@ Open <http://127.0.0.1:8000>. Officer password for all seeded officers:
 ### Manual path
 
 ```bash
-git clone https://github.com/imranshabbir-developer/etpb-regularization.git
-cd etpb-regularization/back-end
+git clone https://github.com/imranshabbir-developer/fullstack-regularization.git
+cd fullstack-regularization/back-end
 
 composer install
 npm install

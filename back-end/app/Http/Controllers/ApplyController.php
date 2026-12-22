@@ -6,6 +6,7 @@ use App\Models\Applicant;
 use App\Models\Application;
 use App\Models\District;
 use App\Models\DocumentType;
+use App\Models\FeePayment;
 use App\Models\IntakeRequest;
 use App\Models\Litigation;
 use App\Models\OccupantOffer;
@@ -40,14 +41,13 @@ class ApplyController extends Controller
 {
     private const SESSION_KEY = 'apply.draft';
 
-    /** The six heads, in the order the requirements set them out. */
+    /** The filing steps. The Rs. 5,000 deposit now sits on step 1 with the particulars. */
     public const STEPS = [
         1 => ['key' => 'applicant',  'title' => 'About you',            'head' => 'Head 1'],
         2 => ['key' => 'property',   'title' => 'The property',         'head' => 'Head 1'],
         3 => ['key' => 'possession', 'title' => 'Your possession',      'head' => 'Head 1'],
         4 => ['key' => 'evidence',   'title' => 'Evidence',             'head' => 'Head 2'],
         5 => ['key' => 'occupants',  'title' => 'Others and courts',    'head' => 'Head 4'],
-        6 => ['key' => 'fee',        'title' => 'Rs. 5,000 deposit',    'head' => 'Head 5'],
     ];
 
     public function __construct(
@@ -88,9 +88,16 @@ class ApplyController extends Controller
 
     public function applicant(Request $request): View
     {
+        $draft = $this->draft($request);
+        $intake = ! empty($draft['intake_request_id'])
+            ? IntakeRequest::find($draft['intake_request_id'])
+            : null;
+
         return view('apply.applicant', $this->chrome(1, [
-            'draft'     => $this->draft($request),
+            'draft'     => $draft,
             'districts' => District::orderBy('name')->get(['id', 'name']),
+            'feeAmount' => $this->settings->decimal('processing_fee', '5000.00'),
+            'deposit'   => $draft['fee'] ?? $intake?->deposit_payload ?? [],
             // Particulars already on file for this person, from an earlier
             // application or from the account itself. Offered back rather than
             // asking someone to type again what the Board already holds; the
@@ -102,7 +109,11 @@ class ApplyController extends Controller
 
     public function storeApplicant(Request $request): RedirectResponse
     {
-        $data = $request->validate([
+        $after = $request->input('after');
+        $depositRequired = in_array($after, ['submit', 'continue'], true)
+            || $this->depositWasStarted($request);
+
+        $rules = [
             'full_name'           => ['required', 'string', 'max:150'],
             'parentage_type'      => ['required', Rule::in(['FATHER', 'HUSBAND'])],
             'parentage_name'      => ['required', 'string', 'max:150'],
@@ -112,24 +123,53 @@ class ApplyController extends Controller
             'postal_address'      => ['required', 'string', 'max:500'],
             'address_district_id' => ['nullable', 'integer', 'exists:districts,id'],
             'property_district_id' => ['nullable', 'required_if:after,submit', 'integer', 'exists:districts,id'],
-        ], [
+        ];
+
+        if ($depositRequired) {
+            $rules += FeePayment::validationRules();
+        }
+
+        $data = $request->validate($rules, [
             'cnic.digits' => __('Your CNIC must be exactly 13 digits, without dashes.'),
+            'depositor_cnic.digits' => __('The depositor CNIC must be exactly 13 digits, without dashes.'),
             'property_district_id.required_if' => __('Choose the district where the property is, so your request reaches the right office.'),
         ]);
 
-        $this->mergeDraft($request, ['applicant' => $data]);
+        $applicant = collect($data)->only([
+            'full_name', 'parentage_type', 'parentage_name', 'cnic', 'contact', 'email',
+            'postal_address', 'address_district_id', 'property_district_id',
+        ])->all();
 
-        // Send only these particulars to the district office; an officer calls
-        // and completes the rest. The applicant may still continue themselves.
-        if ($request->input('after') === 'submit' && $request->user()->isApplicant()) {
-            $intake = $this->submitIntakeRequest($request, $data);
+        $fee = null;
+        if ($depositRequired) {
+            $fee = FeePayment::normalize(collect($data)->only(array_keys(FeePayment::validationRules()))->all());
+            $expected = $this->settings->decimal('processing_fee', '5000.00');
+            if (bccomp((string) $fee['amount'], $expected, 2) < 0) {
+                throw ValidationException::withMessages([
+                    'amount' => __('The deposit must be at least Rs. :expected. Rs. :entered was entered.', [
+                        'expected' => number_format((float) $expected, 2),
+                        'entered'  => number_format((float) $fee['amount'], 2),
+                    ]),
+                ]);
+            }
+        }
+
+        $this->mergeDraft($request, array_filter([
+            'applicant' => $applicant,
+            'fee'       => $fee,
+        ], fn ($v) => $v !== null));
+
+        // Send particulars and the recorded deposit to the district office.
+        // An officer can still call and complete the remaining steps.
+        if ($after === 'submit' && $request->user()->isApplicant()) {
+            $intake = $this->submitIntakeRequest($request, $applicant, $fee);
 
             return redirect()->route('apply.requested', $intake);
         }
 
         // Same validation either way: save particulars, then either stop so the
         // rest can be filled later, or continue through the remaining steps.
-        if ($request->input('after') === 'later') {
+        if ($after === 'later') {
             return redirect()
                 ->route('apply.start')
                 ->with('status', __('Your particulars are saved. Come back anytime and continue from the next step.'));
@@ -188,6 +228,7 @@ class ApplyController extends Controller
                     'address_district_id'  => $a->address_district_id,
                     'property_district_id' => $intake->district_id,
                 ],
+                'fee'               => $intake->deposit_payload,
                 'intake_request_id' => $intake->id,
             ]);
         }
@@ -445,7 +486,7 @@ class ApplyController extends Controller
         return redirect()->route('apply.fee', $application);
     }
 
-    // ---- Step 6: the deposit, and submission -------------------------------
+    // ---- Last screen: biometric and submission -----------------------------
 
     public function fee(Request $request, Application $application): View
     {
@@ -453,7 +494,7 @@ class ApplyController extends Controller
 
         $application->load(['feePayments', 'documents', 'applicant']);
 
-        return view('apply.fee', $this->chrome(6, [
+        return view('apply.fee', $this->chrome(5, [
             'application' => $application,
             'feeAmount'   => $this->settings->decimal('processing_fee', '5000.00'),
             'districts'   => District::orderBy('name')->get(['id', 'name']),
@@ -571,7 +612,7 @@ class ApplyController extends Controller
 
         $intakeId = $draft['intake_request_id'] ?? null;
 
-        return DB::transaction(function () use ($ap, $pr, $possession, $district, $profileId, $converted, $assessment, $user, $request, $intakeId) {
+        return DB::transaction(function () use ($ap, $pr, $possession, $district, $profileId, $converted, $assessment, $user, $request, $intakeId, $draft) {
             $intake = $intakeId ? IntakeRequest::lockForUpdate()->find($intakeId) : null;
 
             if ($intakeId && (! $intake || ! $intake->isOpen())) {
@@ -709,6 +750,17 @@ class ApplyController extends Controller
                 'occurred_at'    => now(),
             ]);
 
+            $fee = $draft['fee'] ?? $intake?->deposit_payload;
+            if (is_array($fee) && ! empty($fee['instrument_no'])) {
+                FeePayment::create(FeePayment::normalize($fee) + [
+                    'application_id' => $application->id,
+                    'payee'          => 'Chairman ETPB',
+                    'status'         => 'PENDING',
+                    'created_by'     => $user->id,
+                    'district_id'    => $fee['district_id'] ?? $district->id,
+                ]);
+            }
+
             $intake?->update([
                 'status'         => IntakeRequest::CONVERTED,
                 'application_id' => $application->id,
@@ -818,7 +870,7 @@ class ApplyController extends Controller
      * pick up. Re-sending step 1 updates the open request instead of filing a
      * second one.
      */
-    private function submitIntakeRequest(Request $request, array $data): IntakeRequest
+    private function submitIntakeRequest(Request $request, array $data, ?array $fee = null): IntakeRequest
     {
         $user = $request->user();
         $draft = $this->draft($request);
@@ -834,16 +886,17 @@ class ApplyController extends Controller
             'address_district_id' => $data['address_district_id'] ?? null,
         ];
 
-        $intake = DB::transaction(function () use ($user, $draft, $data, $particulars) {
+        $intake = DB::transaction(function () use ($user, $draft, $data, $particulars, $fee) {
             $existing = isset($draft['intake_request_id'])
                 ? IntakeRequest::find($draft['intake_request_id'])
                 : null;
 
             if ($existing && $existing->user_id === $user->id && $existing->isOpen()) {
                 $existing->applicant->update($particulars + ['updated_by' => $user->id]);
-                if ((int) $existing->district_id !== (int) $data['property_district_id']) {
-                    $existing->update(['district_id' => $data['property_district_id']]);
-                }
+                $existing->update(array_filter([
+                    'district_id'     => $data['property_district_id'],
+                    'deposit_payload' => $fee,
+                ], fn ($v) => $v !== null));
 
                 return $existing;
             }
@@ -854,12 +907,13 @@ class ApplyController extends Controller
             ]);
 
             return IntakeRequest::create([
-                'reference_no' => IntakeRequest::nextReferenceNo((int) $data['property_district_id']),
-                'applicant_id' => $applicant->id,
-                'district_id'  => $data['property_district_id'],
-                'user_id'      => $user->id,
-                'status'       => IntakeRequest::NEW,
-                'created_by'   => $user->id,
+                'reference_no'    => IntakeRequest::nextReferenceNo((int) $data['property_district_id']),
+                'applicant_id'    => $applicant->id,
+                'district_id'     => $data['property_district_id'],
+                'deposit_payload' => $fee,
+                'user_id'         => $user->id,
+                'status'          => IntakeRequest::NEW,
+                'created_by'      => $user->id,
             ]);
         });
 
@@ -891,6 +945,11 @@ class ApplyController extends Controller
 
         abort_if(empty($draft['intake_request_id']), 403,
             __('Open a request from the requests queue to complete it.'));
+    }
+
+    private function depositWasStarted(Request $request): bool
+    {
+        return filled($request->input('instrument_no'));
     }
 
     private function myRequests(Request $request)

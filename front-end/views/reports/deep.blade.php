@@ -534,19 +534,16 @@
     @else
         <div class="table-wrap" style="border:0;border-radius:0">
             <table class="data">
-                <thead><tr><th>{{ __('Instrument') }}</th><th>{{ __('No.') }}</th><th>{{ __('Dated') }}</th><th class="num">{{ __('Amount') }}</th><th>{{ __('Bank / branch') }}</th><th>{{ __('Depositor') }}</th><th>{{ __('Status') }}</th></tr></thead>
+                <thead><tr><th>{{ __('Instrument') }}</th><th>{{ __('No.') }}</th><th>{{ __('Dated') }}</th><th class="num">{{ __('Amount') }}</th><th>{{ __('Bank / wallet') }}</th><th>{{ __('Depositor') }}</th><th>{{ __('Status') }}</th></tr></thead>
                 <tbody>
                 @foreach ($a->feePayments as $f)
                     <tr>
-                        <td>{{ __(ucwords(strtolower(str_replace('_', ' ', $f->instrument_type)))) }}</td>
+                        <td>{{ __(\App\Models\FeePayment::label($f->instrument_type)) }}</td>
                         <td>{{ $f->instrument_no }}</td>
                         <td class="nowrap">{{ $fmt($f->instrument_date) }}</td>
                         <td class="num">{{ $rs($f->amount) }}</td>
                         <td>
-                            {{ $f->bank_name }}
-                            <div class="faint" style="font-size:.78rem">
-                                {{ $f->branch_name }}@if ($f->branch_code) · {{ $f->branch_code }}@endif
-                            </div>
+                            @include('partials.fee-channel', ['payment' => $f])
                         </td>
                         <td>
                             {{ $f->depositor_name }}

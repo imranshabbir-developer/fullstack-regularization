@@ -10,6 +10,10 @@
                     <span class="badge badge-{{ $req->statusTone() }}">{{ __($req->statusLabel()) }}</span>
                     <div class="faint text-[.8rem]">
                         {{ __($req->district?->name ?? '') }} &middot; {{ __('sent :time', ['time' => $req->created_at->diffForHumans()]) }}
+                        @if (! empty($req->deposit_payload['instrument_no']))
+                            &middot; {{ __(\App\Models\FeePayment::label($req->deposit_payload['instrument_type'] ?? null)) }}
+                            {{ $req->deposit_payload['instrument_no'] }}
+                        @endif
                     </div>
                     @if ($req->isOpen())
                         <div class="muted text-[.82rem] mt-0.5">{{ __('An officer will call you. You do not need to send your particulars again.') }}</div>

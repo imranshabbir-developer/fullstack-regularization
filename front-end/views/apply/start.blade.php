@@ -18,7 +18,7 @@
         <p>
             <strong>{{ __('Start with the basics.') }}</strong>
             @if (auth()->user()->isApplicant())
-                {{ __('Only your own particulars are needed to begin. After step 1 you can send them straight to the district office — an officer will call you and fill in the rest with you — or carry on and complete all six steps yourself. Progress is saved between steps.') }}
+                {{ __('Start with your particulars and the Rs. 5,000 deposit. After step 1 you can submit to the district office — an officer will call you and fill in the rest with you — or carry on and complete the remaining steps yourself. Progress is saved between steps.') }}
             @else
                 {{ __('You only need about 8–10 essential particulars (who you are, where the property is, when possession began, geo pin, and biometric). Leave anything you do not know blank — office staff can sit with you later and complete the rest on the one-window desk. Progress is saved between steps.') }}
             @endif
@@ -112,7 +112,7 @@
                 <li>{{ __('The date your possession began') }}</li>
                 <li>{{ __('Certified copies of your evidence:') }}
                     <span class="faint">{{ __(':list and others', ['list' => $docTypes->pluck('name')->take(6)->map(fn ($n) => __($n))->implode(', ')]) }}</span></li>
-                <li>{!! __('A <strong>Rs. :amount</strong> pay order, banker’s cheque or demand draft in favour of <strong>Chairman ETPB</strong>', ['amount' => e(number_format((float) $fee, 0))]) !!}</li>
+                <li>{!! __('A <strong>Rs. :amount</strong> deposit by pay order, banker’s cheque, demand draft, JazzCash or Easypaisa, in favour of <strong>Chairman ETPB</strong> where a bank instrument is used', ['amount' => e(number_format((float) $fee, 0))]) !!}</li>
             </ul>
 
             <div class="alert alert-warn">
@@ -137,7 +137,7 @@
             </div>
 
             <p class="hint mt-2 mb-0">
-                {!! __('Six short steps. Your answers are saved as you go, and you can come back later. Not sure about something? Use <strong>Ask about the scheme</strong> at the bottom of the screen.') !!}
+                {!! __('Five short steps. Your answers are saved as you go, and you can come back later. Not sure about something? Use <strong>Ask about the scheme</strong> at the bottom of the screen.') !!}
             </p>
         </div>
     </div>

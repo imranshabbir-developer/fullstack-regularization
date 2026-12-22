@@ -28,7 +28,7 @@
                     @include('partials.icon', ['name' => 'alert'])
                     <div>
                         <p class="mb-0">
-                            {!! __('<strong>Your Rs. :amount deposit has not yet been confirmed.</strong> The department will not begin processing until Accounts confirms it with the bank. If you have not yet taken the instrument to your district office, please do so.', ['amount' => e(number_format((float) $fee, 0))]) !!}
+                            {!! __('<strong>Your Rs. :amount deposit has not yet been confirmed.</strong> The department will not begin processing until Accounts confirms the bank instrument or wallet payment. If you have not yet taken the instrument to your district office, please do so.', ['amount' => e(number_format((float) $fee, 0))]) !!}
                         </p>
                     </div>
                 </div>

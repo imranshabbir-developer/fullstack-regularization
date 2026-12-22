@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', __('Evidence'))
-@section('heading', __('Step 4 of 6 — Evidence'))
+@section('heading', __('Step 4 of 5 — Evidence'))
 
 @section('content')
 

@@ -7,7 +7,7 @@
 
 <div class="page-head">
     <h1>{{ __('Requests to call') }}</h1>
-    <p class="lede">{{ __('Applicants who sent only their particulars. Call them, then complete the application with them.') }}</p>
+    <p class="lede">{{ __('Applicants who sent their particulars and Rs. 5,000 deposit. Call them, then complete the application with them.') }}</p>
 </div>
 
 <div class="tiles">
@@ -57,6 +57,10 @@
                             &middot; {{ __('CNIC') }} <span class="tabular-nums">{{ $a?->maskedCnic() }}</span>
                             &middot; {{ __($req->district?->name ?? '') }}
                             &middot; {{ __('sent :time', ['time' => $req->created_at->diffForHumans()]) }}
+                            @if (! empty($req->deposit_payload['instrument_no']))
+                                &middot; {{ __(\App\Models\FeePayment::label($req->deposit_payload['instrument_type'] ?? null)) }}
+                                {{ $req->deposit_payload['instrument_no'] }}
+                            @endif
                         </div>
                         @if ($req->contacted_at)
                             <div class="faint text-[.78rem]">

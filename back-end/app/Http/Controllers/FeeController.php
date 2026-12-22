@@ -59,22 +59,9 @@ class FeeController extends Controller
 
         $expected = $this->settings->decimal('processing_fee', '5000.00');
 
-        $data = $request->validate([
-            'instrument_type'   => ['required', Rule::in(['PAY_ORDER', 'BANKERS_CHEQUE', 'DEMAND_DRAFT'])],
-            'instrument_no'     => ['required', 'string', 'max:60'],
-            'instrument_date'   => ['required', 'date', 'before_or_equal:today'],
-            'amount'            => ['required', 'numeric', 'min:0'],
-            'bank_name'         => ['required', 'string', 'max:150'],
-            'branch_name'       => ['required', 'string', 'max:150'],
-            'branch_code'       => ['nullable', 'string', 'max:30'],
-            'district_id'       => ['nullable', 'integer', 'exists:districts,id'],
-            'depositor_name'    => ['required', 'string', 'max:150'],
-            'depositor_cnic'    => ['required', 'digits:13'],
-            'depositor_contact' => ['required', 'string', 'max:20'],
-            'submission_date'   => ['required', 'date', 'before_or_equal:today'],
-        ], [
+        $data = FeePayment::normalize($request->validate(FeePayment::validationRules(), [
             'depositor_cnic.digits' => __('The depositor CNIC must be exactly 13 digits, without dashes.'),
-        ]);
+        ]));
 
         // A short deposit does not satisfy the condition, so it is refused at
         // entry rather than left for Accounts to discover.
@@ -93,7 +80,7 @@ class FeeController extends Controller
         ]);
 
         return back()->with('status',
-            __('Deposit recorded. The application stays PENDING until Accounts confirms the instrument with the bank.'));
+            __('Deposit recorded. The application stays PENDING until Accounts confirms the deposit.'));
     }
 
     /**
